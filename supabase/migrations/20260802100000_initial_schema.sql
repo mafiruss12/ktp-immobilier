@@ -1,9 +1,33 @@
--- KTP Immobilier - Schema initial
--- Roles: SUPER_ADMIN, AGENT, CLIENT
+-- KTP Immobilier - Clean schema
+-- Drop existing objects if any (for clean project)
 
--- Extensions
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "postgis"; -- for GPS if needed, optional
+DROP TABLE IF EXISTS public.photos_rapports CASCADE;
+DROP TABLE IF EXISTS public.commissions CASCADE;
+DROP TABLE IF EXISTS public.transactions CASCADE;
+DROP TABLE IF EXISTS public.generations_ia CASCADE;
+DROP TABLE IF EXISTS public.journal_activites CASCADE;
+DROP TABLE IF EXISTS public.notifications CASCADE;
+DROP TABLE IF EXISTS public.messages CASCADE;
+DROP TABLE IF EXISTS public.conversations CASCADE;
+DROP TABLE IF EXISTS public.photos_biens CASCADE;
+DROP TABLE IF EXISTS public.rapports_visites CASCADE;
+DROP TABLE IF EXISTS public.visites CASCADE;
+DROP TABLE IF EXISTS public.biens CASCADE;
+DROP TABLE IF EXISTS public.proprietaires CASCADE;
+DROP TABLE IF EXISTS public.profiles CASCADE;
+
+DROP TYPE IF EXISTS reliability_level CASCADE;
+DROP TYPE IF EXISTS visit_status CASCADE;
+DROP TYPE IF EXISTS property_status CASCADE;
+DROP TYPE IF EXISTS transaction_type CASCADE;
+DROP TYPE IF EXISTS property_subtype CASCADE;
+DROP TYPE IF EXISTS property_type CASCADE;
+DROP TYPE IF EXISTS user_role CASCADE;
+
+DROP FUNCTION IF EXISTS public.handle_new_user CASCADE;
+DROP FUNCTION IF EXISTS public.get_user_role CASCADE;
+DROP FUNCTION IF EXISTS public.set_updated_at CASCADE;
+
 
 -- Enums
 CREATE TYPE user_role AS ENUM ('SUPER_ADMIN', 'AGENT', 'CLIENT');
@@ -21,23 +45,23 @@ CREATE TYPE visit_status AS ENUM (
 );
 CREATE TYPE reliability_level AS ENUM ('FAIBLE', 'MOYEN', 'ELEVE', 'EXCELLENT');
 
--- Profiles (extends auth.users)
+-- Profiles
 CREATE TABLE public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   email TEXT,
   full_name TEXT,
   phone TEXT,
   role user_role NOT NULL DEFAULT 'CLIENT',
-  agent_code TEXT UNIQUE, -- e.g. KTPAG01
+  agent_code TEXT UNIQUE,
   avatar_url TEXT,
   is_active BOOLEAN DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Propriétaires (CRM)
+-- Propriétaires
 CREATE TABLE public.proprietaires (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   nom TEXT NOT NULL,
   prenoms TEXT,
   telephone TEXT NOT NULL,
@@ -53,7 +77,7 @@ CREATE TABLE public.proprietaires (
 
 -- Biens
 CREATE TABLE public.biens (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   titre TEXT NOT NULL,
   description TEXT,
   prix NUMERIC(15,2) NOT NULL,
@@ -71,9 +95,8 @@ CREATE TABLE public.biens (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Photos des biens
 CREATE TABLE public.photos_biens (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bien_id UUID REFERENCES public.biens(id) ON DELETE CASCADE NOT NULL,
   url TEXT NOT NULL,
   storage_path TEXT,
@@ -82,9 +105,8 @@ CREATE TABLE public.photos_biens (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Visites
 CREATE TABLE public.visites (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bien_id UUID REFERENCES public.biens(id) NOT NULL,
   client_id UUID REFERENCES public.profiles(id),
   agent_id UUID REFERENCES public.profiles(id),
@@ -96,9 +118,8 @@ CREATE TABLE public.visites (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Rapports de visite
 CREATE TABLE public.rapports_visites (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   visite_id UUID REFERENCES public.visites(id) ON DELETE CASCADE NOT NULL UNIQUE,
   date_visite TIMESTAMPTZ NOT NULL,
   presence_client BOOLEAN DEFAULT true,
@@ -108,17 +129,15 @@ CREATE TABLE public.rapports_visites (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Photos rapport (optional)
 CREATE TABLE public.photos_rapports (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   rapport_id UUID REFERENCES public.rapports_visites(id) ON DELETE CASCADE,
   url TEXT NOT NULL,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Conversations (liées à une visite ou un bien)
 CREATE TABLE public.conversations (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   visite_id UUID REFERENCES public.visites(id),
   bien_id UUID REFERENCES public.biens(id),
   client_id UUID REFERENCES public.profiles(id),
@@ -128,9 +147,8 @@ CREATE TABLE public.conversations (
   CONSTRAINT conversation_link CHECK (visite_id IS NOT NULL OR bien_id IS NOT NULL)
 );
 
--- Messages
 CREATE TABLE public.messages (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   conversation_id UUID REFERENCES public.conversations(id) ON DELETE CASCADE NOT NULL,
   sender_id UUID REFERENCES public.profiles(id) NOT NULL,
   content TEXT NOT NULL,
@@ -138,9 +156,8 @@ CREATE TABLE public.messages (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Notifications
 CREATE TABLE public.notifications (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
   title TEXT NOT NULL,
   body TEXT,
@@ -150,9 +167,8 @@ CREATE TABLE public.notifications (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Journal d'activités
 CREATE TABLE public.journal_activites (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES public.profiles(id),
   action TEXT NOT NULL,
   entity_type TEXT,
@@ -161,9 +177,8 @@ CREATE TABLE public.journal_activites (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Générations IA
 CREATE TABLE public.generations_ia (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bien_id UUID REFERENCES public.biens(id),
   prompt JSONB,
   titre_genere TEXT,
@@ -176,11 +191,10 @@ CREATE TABLE public.generations_ia (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Transactions financières
 CREATE TABLE public.transactions (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bien_id UUID REFERENCES public.biens(id),
-  type TEXT NOT NULL, -- LOYER, VENTE, DEPOT, COMMISSION
+  type TEXT NOT NULL,
   montant NUMERIC(15,2) NOT NULL,
   description TEXT,
   date_transaction DATE DEFAULT CURRENT_DATE,
@@ -188,14 +202,13 @@ CREATE TABLE public.transactions (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Commissions agents
 CREATE TABLE public.commissions (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   agent_id UUID REFERENCES public.profiles(id) NOT NULL,
   transaction_id UUID REFERENCES public.transactions(id),
   montant NUMERIC(15,2) NOT NULL,
   pourcentage NUMERIC(5,2),
-  statut TEXT DEFAULT 'EN_ATTENTE', -- EN_ATTENTE, PAYE
+  statut TEXT DEFAULT 'EN_ATTENTE',
   date_paiement DATE,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -223,22 +236,17 @@ ALTER TABLE public.generations_ia ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.commissions ENABLE ROW LEVEL SECURITY;
 
--- Helper function to get current user role
 CREATE OR REPLACE FUNCTION public.get_user_role()
 RETURNS user_role AS $$
   SELECT role FROM public.profiles WHERE id = auth.uid();
 $$ LANGUAGE sql SECURITY DEFINER STABLE;
 
--- Policies (basic - to be refined)
-
--- Profiles: users can read own, admin all
 CREATE POLICY "Users can view own profile" ON public.profiles
   FOR SELECT USING (auth.uid() = id OR public.get_user_role() = 'SUPER_ADMIN');
 
 CREATE POLICY "Users can update own profile" ON public.profiles
   FOR UPDATE USING (auth.uid() = id OR public.get_user_role() = 'SUPER_ADMIN');
 
--- Biens: public can see PUBLIE, agents their own, admin all
 CREATE POLICY "Public can view published properties" ON public.biens
   FOR SELECT USING (status = 'PUBLIE' OR agent_id = auth.uid() OR public.get_user_role() = 'SUPER_ADMIN');
 
@@ -252,7 +260,6 @@ CREATE POLICY "Agents can update own properties" ON public.biens
     agent_id = auth.uid() OR public.get_user_role() = 'SUPER_ADMIN'
   );
 
--- Propriétaires: only agents assigned + admin. Never clients.
 CREATE POLICY "Agents and admin can view proprietaires" ON public.proprietaires
   FOR SELECT USING (
     public.get_user_role() = 'SUPER_ADMIN' OR assigned_agent_id = auth.uid() OR created_by = auth.uid()
@@ -261,7 +268,6 @@ CREATE POLICY "Agents and admin can view proprietaires" ON public.proprietaires
 CREATE POLICY "Agents can insert proprietaires" ON public.proprietaires
   FOR INSERT WITH CHECK (public.get_user_role() IN ('AGENT', 'SUPER_ADMIN'));
 
--- Visites
 CREATE POLICY "Related users can view visits" ON public.visites
   FOR SELECT USING (
     client_id = auth.uid() OR agent_id = auth.uid() OR public.get_user_role() = 'SUPER_ADMIN'
@@ -272,7 +278,6 @@ CREATE POLICY "Clients can request visits" ON public.visites
     public.get_user_role() = 'CLIENT' AND client_id = auth.uid()
   );
 
--- Messages & Conversations similar restrictions
 CREATE POLICY "Participants can view conversations" ON public.conversations
   FOR SELECT USING (
     client_id = auth.uid() OR agent_id = auth.uid() OR public.get_user_role() = 'SUPER_ADMIN'
@@ -297,14 +302,12 @@ CREATE POLICY "Participants can send messages" ON public.messages
     )
   );
 
--- Notifications
 CREATE POLICY "Users can view own notifications" ON public.notifications
   FOR SELECT USING (user_id = auth.uid());
 
 CREATE POLICY "Users can update own notifications" ON public.notifications
   FOR UPDATE USING (user_id = auth.uid());
 
--- Trigger for new user profile
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -319,11 +322,11 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
-CREATE OR REPLACE TRIGGER on_auth_user_created
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- Updated_at trigger
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -340,6 +343,3 @@ CREATE TRIGGER set_visites_updated_at BEFORE UPDATE ON public.visites
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 CREATE TRIGGER set_proprietaires_updated_at BEFORE UPDATE ON public.proprietaires
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
-
-COMMENT ON TABLE public.biens IS 'Biens immobiliers KTP - workflow BROUILLON -> EN_ATTENTE -> VALIDE -> PUBLIE';
-COMMENT ON TABLE public.proprietaires IS 'CRM Propriétaires - données jamais visibles aux clients';
