@@ -95,6 +95,54 @@ export function DashboardShell({
     setMenuOpen(false);
   }, [pathname]);
 
+  // Notifications navigateur pour nouveaux messages / alertes
+  useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    if (Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+
+    const supabase = createClient();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) return;
+      channel = supabase
+        .channel(`notif-${user.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "notifications",
+            filter: `user_id=eq.${user.id}`,
+          },
+          (payload) => {
+            const n = payload.new as { title?: string; body?: string; link?: string; id?: string };
+            if (Notification.permission === "granted") {
+              try {
+                const notif = new Notification(n.title || "KTP Immobilier", {
+                  body: n.body || "Nouvelle notification",
+                  icon: "/favicon.ico",
+                  tag: n.id || `n-${Date.now()}`,
+                });
+                notif.onclick = () => {
+                  window.focus();
+                  if (n.link) window.location.href = n.link;
+                  notif.close();
+                };
+              } catch {}
+            }
+          }
+        )
+        .subscribe();
+    });
+
+    return () => {
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, []);
+
   async function logout() {
     setMenuOpen(false);
     const supabase = createClient();

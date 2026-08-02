@@ -90,6 +90,10 @@ export default function ChatPage() {
 
   useEffect(() => {
     loadConversations();
+    // Demander permission notifications navigateur
+    if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
   }, [loadConversations]);
 
   // Realtime subscription
@@ -119,6 +123,26 @@ export default function ChatPage() {
             return [...prev, msg];
           });
           setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+          // Notification navigateur si message d'un autre
+          if (
+            msg.sender_id !== userId &&
+            typeof window !== "undefined" &&
+            "Notification" in window &&
+            Notification.permission === "granted" &&
+            document.visibilityState === "hidden"
+          ) {
+            try {
+              const n = new Notification("KTP Immobilier — Nouveau message", {
+                body: msg.content.slice(0, 100),
+                icon: "/favicon.ico",
+                tag: `msg-${msg.id}`,
+              });
+              n.onclick = () => {
+                window.focus();
+                n.close();
+              };
+            } catch {}
+          }
         }
       )
       .subscribe();
@@ -149,6 +173,12 @@ export default function ChatPage() {
         .from("conversations")
         .update({ updated_at: new Date().toISOString() })
         .eq("id", selected);
+      // Email + ensure notification for recipient
+      fetch("/api/messages/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversation_id: selected, content }),
+      }).catch(() => {});
     } else {
       setText(content);
     }
