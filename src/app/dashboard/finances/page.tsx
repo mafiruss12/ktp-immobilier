@@ -42,6 +42,19 @@ export default function FinancesPage() {
 
   useEffect(() => { load(); }, []);
 
+  function exportCSV() {
+    const rows = [["Type", "Montant", "Description", "Date"]];
+    txs.forEach((t) => rows.push([t.type, String(t.montant), t.description || "", t.date_transaction]));
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ktp-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  }
+
+
   const revenus = txs.filter((t) => ["LOYER", "VENTE", "DEPOT"].includes(t.type)).reduce((s, t) => s + Number(t.montant), 0);
   const commissionsDue = commissions.filter((c) => c.statut === "EN_ATTENTE").reduce((s, c) => s + Number(c.montant), 0);
   const commissionsPayees = commissions.filter((c) => c.statut === "PAYE").reduce((s, c) => s + Number(c.montant), 0);
@@ -79,10 +92,16 @@ export default function FinancesPage() {
           </h1>
           <p className="text-slate-500 text-sm">Loyers, ventes, dépôts, commissions agents</p>
         </div>
-        <button type="button" onClick={() => setShowForm(!showForm)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
-          <Plus className="w-4 h-4" /> Nouvelle transaction
-        </button>
+        <div className="flex gap-2">
+          <button type="button" onClick={exportCSV}
+            className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Export Excel/CSV
+          </button>
+          <button type="button" onClick={() => setShowForm(!showForm)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
+            <Plus className="w-4 h-4" /> Nouvelle transaction
+          </button>
+        </div>
       </div>
 
       <div className="grid sm:grid-cols-3 gap-4 mb-8">

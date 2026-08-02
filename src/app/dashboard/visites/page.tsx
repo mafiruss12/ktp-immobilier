@@ -15,13 +15,9 @@ type Visite = {
 };
 
 const statusLabels: Record<string, string> = {
-  DEMANDE: "Demande",
-  ASSIGNEE: "Assignée",
-  CONFIRMEE: "Confirmée",
-  REALISEE: "Réalisée",
-  ANNULEE: "Annulée",
+  DEMANDE: "Demande", ASSIGNEE: "Assignée", CONFIRMEE: "Confirmée",
+  REALISEE: "Réalisée", ANNULEE: "Annulée",
 };
-
 const statusColors: Record<string, string> = {
   DEMANDE: "bg-orange-100 text-orange-700",
   ASSIGNEE: "bg-blue-100 text-blue-700",
@@ -35,6 +31,9 @@ export default function VisitesPage() {
   const [agents, setAgents] = useState<{ id: string; full_name: string; agent_code: string }[]>([]);
   const [role, setRole] = useState("CLIENT");
   const [assigning, setAssigning] = useState<string | null>(null);
+  const [reportFor, setReportFor] = useState<string | null>(null);
+  const [report, setReport] = useState({ presence_client: true, observations: "", conclusion: "" });
+  const [savingReport, setSavingReport] = useState(false);
 
   async function load() {
     const supabase = createClient();
@@ -67,16 +66,24 @@ export default function VisitesPage() {
     setAssigning(visiteId);
     const supabase = createClient();
     await supabase.from("visites").update({ agent_id: agentId, status: "ASSIGNEE" }).eq("id", visiteId);
-    // Create conversation
     const { data: v } = await supabase.from("visites").select("client_id, bien_id").eq("id", visiteId).single();
     if (v) {
       await supabase.from("conversations").insert({
-        visite_id: visiteId,
-        bien_id: v.bien_id,
-        client_id: v.client_id,
-        agent_id: agentId,
+        visite_id: visiteId, bien_id: v.bien_id, client_id: v.client_id, agent_id: agentId,
+      });
+      // notify agent
+      await supabase.from("notifications").insert({
+        user_id: agentId,
+        title: "Nouvelle visite assignée",
+        body: "Une visite vous a été attribuée.",
+        type: "visite",
+        link: "/dashboard/visites",
       });
     }
+    const { data: { user } } = await supabase.auth.getUser();
+    await supabase.from("journal_activites").insert({
+      user_id: user?.id, action: "VISITE_ASSIGNEE", entity_type: "visite", entity_id: visiteId,
+    });
     setAssigning(null);
     load();
   }
@@ -87,12 +94,35 @@ export default function VisitesPage() {
     load();
   }
 
+  async function saveReport(visiteId: string) {
+    setSavingReport(true);
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    await supabase.from("rapports_visites").upsert({
+      visite_id: visiteId,
+      date_visite: new Date().toISOString(),
+      presence_client: report.presence_client,
+      observations: report.observations || null,
+      conclusion: report.conclusion || null,
+      created_by: user?.id,
+    }, { onConflict: "visite_id" });
+    await supabase.from("visites").update({ status: "REALISEE" }).eq("id", visiteId);
+    await supabase.from("journal_activites").insert({
+      user_id: user?.id, action: "RAPPORT_VISITE", entity_type: "visite", entity_id: visiteId,
+      details: { conclusion: report.conclusion },
+    });
+    setSavingReport(false);
+    setReportFor(null);
+    setReport({ presence_client: true, observations: "", conclusion: "" });
+    load();
+  }
+
   return (
     <div>
       <h1 className="text-2xl font-bold text-slate-900 mb-1">Visites</h1>
       <p className="text-slate-500 text-sm mb-6">
-        {role === "SUPER_ADMIN" && "Attribution et suivi des demandes de visite"}
-        {role === "AGENT" && "Vos missions de visite"}
+        {role === "SUPER_ADMIN" && "Attribution, suivi et rapports"}
+        {role === "AGENT" && "Vos missions + rapport de visite"}
         {role === "CLIENT" && "Vos demandes de visite"}
       </p>
 
@@ -106,12 +136,8 @@ export default function VisitesPage() {
               <div>
                 <h3 className="font-semibold text-slate-900">{v.biens?.titre || "Bien"}</h3>
                 <p className="text-sm text-slate-500">{v.biens?.adresse}</p>
-                {v.client && role !== "CLIENT" && (
-                  <p className="text-sm text-slate-600 mt-1">Client : {v.client.full_name}</p>
-                )}
-                {v.agent && (
-                  <p className="text-sm text-slate-600">Agent : {v.agent.agent_code || v.agent.full_name}</p>
-                )}
+                {v.client && role !== "CLIENT" && <p className="text-sm text-slate-600 mt-1">Client : {v.client.full_name}</p>}
+                {v.agent && <p className="text-sm text-slate-600">Agent : {v.agent.agent_code || v.agent.full_name}</p>}
                 {v.notes_client && <p className="text-xs text-slate-400 mt-1 italic">{v.notes_client}</p>}
               </div>
               <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${statusColors[v.status]}`}>
@@ -123,12 +149,8 @@ export default function VisitesPage() {
               <div className="mt-4 flex flex-wrap gap-2 items-center">
                 <span className="text-sm text-slate-600">Attribuer à :</span>
                 {agents.map((a) => (
-                  <button
-                    key={a.id}
-                    disabled={assigning === v.id}
-                    onClick={() => assignAgent(v.id, a.id)}
-                    className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-sm font-medium hover:bg-blue-100 transition"
-                  >
+                  <button key={a.id} disabled={assigning === v.id} onClick={() => assignAgent(v.id, a.id)}
+                    className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-sm font-medium hover:bg-blue-100">
                     {a.agent_code || a.full_name}
                   </button>
                 ))}
@@ -136,16 +158,35 @@ export default function VisitesPage() {
             )}
 
             {role === "AGENT" && ["ASSIGNEE", "CONFIRMEE"].includes(v.status) && (
-              <div className="mt-4 flex gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 {v.status === "ASSIGNEE" && (
                   <button onClick={() => updateStatus(v.id, "CONFIRMEE")}
-                    className="px-3 py-1.5 rounded-lg bg-violet-50 text-violet-700 text-sm font-medium hover:bg-violet-100">
-                    Confirmer
-                  </button>
+                    className="px-3 py-1.5 rounded-lg bg-violet-50 text-violet-700 text-sm font-medium">Confirmer</button>
                 )}
-                <button onClick={() => updateStatus(v.id, "REALISEE")}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-sm font-medium hover:bg-emerald-100">
-                    Marquer réalisée
+                <button onClick={() => setReportFor(reportFor === v.id ? null : v.id)}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-sm font-medium">
+                  Rapport de visite
+                </button>
+              </div>
+            )}
+
+            {reportFor === v.id && (
+              <div className="mt-4 border-t pt-4 space-y-3">
+                <h4 className="font-medium text-sm">Rapport de visite structuré</h4>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={report.presence_client}
+                    onChange={(e) => setReport({ ...report, presence_client: e.target.checked })} />
+                  Client présent
+                </label>
+                <textarea placeholder="Observations..." value={report.observations}
+                  onChange={(e) => setReport({ ...report, observations: e.target.value })} rows={3}
+                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                <textarea placeholder="Conclusion..." value={report.conclusion}
+                  onChange={(e) => setReport({ ...report, conclusion: e.target.value })} rows={2}
+                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                <button type="button" disabled={savingReport} onClick={() => saveReport(v.id)}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 disabled:opacity-50">
+                  {savingReport ? "Enregistrement..." : "Enregistrer le rapport"}
                 </button>
               </div>
             )}

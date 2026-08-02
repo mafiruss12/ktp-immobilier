@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   LayoutDashboard, Home, Users, Calendar, MessageSquare,
   UserCog, Wallet, BarChart3, Settings, LogOut, Menu, X,
-  Building2, FileText, MoreVertical, User, Sparkles, Bell
+  Building2, FileText, MoreVertical, User, Sparkles, Bell, MapPin, MessageCircle, History
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,10 +28,13 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
     { href: "/dashboard/visites", label: "Visites", icon: Calendar },
     { href: "/dashboard/messages", label: "Messagerie", icon: MessageSquare },
     { href: "/dashboard/agents", label: "Agents", icon: UserCog },
+    { href: "/dashboard/carte", label: "Carte & Tournées", icon: MapPin },
     { href: "/dashboard/ia", label: "Assistant IA", icon: Sparkles },
+    { href: "/dashboard/templates", label: "Templates WhatsApp", icon: MessageCircle },
     { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
     { href: "/dashboard/finances", label: "Finances", icon: Wallet },
     { href: "/dashboard/statistiques", label: "Statistiques", icon: BarChart3 },
+    { href: "/dashboard/activite", label: "Historique", icon: History },
     { href: "/dashboard/parametres", label: "Paramètres", icon: Settings },
   ],
   AGENT: [
@@ -39,6 +42,8 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
     { href: "/dashboard/biens", label: "Mes biens", icon: Building2 },
     { href: "/dashboard/proprietaires", label: "Mes propriétaires", icon: Users },
     { href: "/dashboard/visites", label: "Mes visites", icon: Calendar },
+    { href: "/dashboard/carte", label: "Carte & Tournées", icon: MapPin },
+    { href: "/dashboard/templates", label: "Templates WhatsApp", icon: MessageCircle },
     { href: "/dashboard/messages", label: "Messagerie", icon: MessageSquare },
     { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
     { href: "/dashboard/parametres", label: "Paramètres", icon: Settings },
