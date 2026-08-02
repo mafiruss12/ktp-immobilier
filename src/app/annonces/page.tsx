@@ -1,3 +1,4 @@
+import { DemandeVisiteBtn } from "./demande-visite-btn";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/utils";
 import Link from "next/link";
@@ -60,12 +61,7 @@ export default async function AnnoncesPubliquesPage() {
                     </p>
                     <p className="text-lg font-bold text-blue-700 mt-2">{formatPrice(Number(b.prix))}</p>
                     <p className="text-xs text-slate-400 mt-1">{b.type}{b.sous_type ? ` · ${String(b.sous_type).replace("_", " ")}` : ""}</p>
-                    <Link
-                      href={`/auth/login?redirect=/dashboard/visites`}
-                      className="mt-4 block w-full text-center py-2.5 rounded-xl bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition"
-                    >
-                      Demander une visite
-                    </Link>
+                    <DemandeVisiteBtn bienId={b.id} />
                   </div>
                 </div>
               );

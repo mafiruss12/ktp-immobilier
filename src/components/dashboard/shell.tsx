@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   LayoutDashboard, Home, Users, Calendar, MessageSquare,
   UserCog, Wallet, BarChart3, Settings, LogOut, Menu, X,
-  Building2, FileText, MoreVertical, User
+  Building2, FileText, MoreVertical, User, Sparkles, Bell
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +28,8 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
     { href: "/dashboard/visites", label: "Visites", icon: Calendar },
     { href: "/dashboard/messages", label: "Messagerie", icon: MessageSquare },
     { href: "/dashboard/agents", label: "Agents", icon: UserCog },
+    { href: "/dashboard/ia", label: "Assistant IA", icon: Sparkles },
+    { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
     { href: "/dashboard/finances", label: "Finances", icon: Wallet },
     { href: "/dashboard/statistiques", label: "Statistiques", icon: BarChart3 },
     { href: "/dashboard/parametres", label: "Paramètres", icon: Settings },
@@ -38,6 +40,7 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
     { href: "/dashboard/proprietaires", label: "Mes propriétaires", icon: Users },
     { href: "/dashboard/visites", label: "Mes visites", icon: Calendar },
     { href: "/dashboard/messages", label: "Messagerie", icon: MessageSquare },
+    { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
     { href: "/dashboard/parametres", label: "Paramètres", icon: Settings },
   ],
   CLIENT: [
@@ -45,6 +48,7 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
     { href: "/annonces", label: "Annonces", icon: Home },
     { href: "/dashboard/visites", label: "Mes demandes", icon: Calendar },
     { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
+    { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
     { href: "/dashboard/parametres", label: "Profil", icon: Settings },
   ],
 };
