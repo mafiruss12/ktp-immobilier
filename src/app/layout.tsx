@@ -14,8 +14,17 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "KTP Immobilier — Trouver. Visiter. S'installer.",
-  description: "Plateforme immobilière Anyama-Ebimpé, Côte d'Ivoire. Mise en relation propriétaires et clients via un réseau d'agents terrain.",
-  keywords: ["immobilier", "Côte d'Ivoire", "Anyama", "Ebimpé", "location", "vente", "KTP"],
+  description: "Plateforme immobilière Anyama-Ebimpé, Côte d'Ivoire.",
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: {
+      index: false,
+      follow: false,
+      noimageindex: true,
+    },
+  },
 };
 
 export default function RootLayout({
@@ -25,6 +34,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr">
+      <head>
+        <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+        <meta name="googlebot" content="noindex, nofollow, noimageindex" />
+      </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background text-foreground`}>
         {children}
       </body>
