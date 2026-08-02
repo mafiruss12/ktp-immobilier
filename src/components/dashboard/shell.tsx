@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   LayoutDashboard, Home, Users, Calendar, MessageSquare,
   UserCog, Wallet, BarChart3, Settings, LogOut, Menu, X,
-  Building2, FileText
+  Building2, FileText, MoreVertical, User
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -65,21 +65,101 @@ export function DashboardShell({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const nav = navByRole[user.role] || navByRole.CLIENT;
 
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  // Close mobile sidebar on route change
+  useEffect(() => {
+    setOpen(false);
+    setMenuOpen(false);
+  }, [pathname]);
+
   async function logout() {
+    setMenuOpen(false);
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/auth/login");
     router.refresh();
   }
 
+  const UserDropdown = ({ className }: { className?: string }) => (
+    <div className={cn("relative", className)} ref={menuRef}>
+      <button
+        type="button"
+        onClick={() => setMenuOpen((v) => !v)}
+        className="flex items-center gap-2 p-2 rounded-xl hover:bg-white/10 transition"
+        aria-label="Menu utilisateur"
+      >
+        <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center text-sm font-bold text-white">
+          {user.full_name.charAt(0).toUpperCase()}
+        </div>
+        <MoreVertical className="w-5 h-5 text-white/80" />
+      </button>
+
+      {menuOpen && (
+        <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-[100] animate-in fade-in slide-in-from-top-2">
+          <div className="px-4 py-2 border-b border-slate-100">
+            <p className="text-sm font-semibold text-slate-900 truncate">{user.full_name}</p>
+            <p className="text-xs text-slate-500 truncate">{user.agent_code || user.email}</p>
+            <p className="text-xs text-blue-600 mt-0.5">{roleLabels[user.role]}</p>
+          </div>
+          <Link
+            href="/dashboard"
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition"
+          >
+            <LayoutDashboard className="w-4 h-4" />
+            Menu principal
+          </Link>
+          <Link
+            href="/dashboard/parametres"
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition"
+          >
+            <User className="w-4 h-4" />
+            Mon profil
+          </Link>
+          <Link
+            href="/"
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition"
+          >
+            <Home className="w-4 h-4" />
+            Accueil public
+          </Link>
+          <div className="border-t border-slate-100 mt-1 pt-1">
+            <button
+              type="button"
+              onClick={logout}
+              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition"
+            >
+              <LogOut className="w-4 h-4" />
+              Déconnexion
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 flex">
       {/* Sidebar desktop */}
       <aside className="hidden lg:flex lg:w-64 flex-col bg-slate-900 text-white fixed inset-y-0 left-0 z-40">
         <div className="p-5 border-b border-white/10">
-          <div className="flex items-center gap-3">
+          <Link href="/dashboard" className="flex items-center gap-3 hover:opacity-90 transition">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center font-bold text-sm">
               KTP
             </div>
@@ -87,7 +167,7 @@ export function DashboardShell({
               <p className="font-semibold text-sm">KTP Immobilier</p>
               <p className="text-xs text-slate-400">{roleLabels[user.role]}</p>
             </div>
-          </div>
+          </Link>
         </div>
 
         <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
@@ -117,12 +197,13 @@ export function DashboardShell({
             <div className="w-9 h-9 rounded-full bg-orange-500 flex items-center justify-center text-sm font-bold">
               {user.full_name.charAt(0).toUpperCase()}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-medium truncate">{user.full_name}</p>
               <p className="text-xs text-slate-400 truncate">{user.agent_code || user.email}</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={logout}
             className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-slate-300 hover:bg-red-500/20 hover:text-red-300 transition"
           >
@@ -132,24 +213,45 @@ export function DashboardShell({
         </div>
       </aside>
 
-      {/* Mobile header */}
-      <div className="lg:hidden fixed top-0 inset-x-0 z-50 bg-slate-900 text-white px-4 h-14 flex items-center justify-between">
+      {/* Top header (mobile + desktop top bar with 3-dots) */}
+      <div className="fixed top-0 inset-x-0 lg:left-64 z-50 bg-slate-900 text-white px-4 h-14 flex items-center justify-between border-b border-white/10">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-xs">KTP</div>
-          <span className="font-semibold text-sm">KTP Immobilier</span>
+          {/* Hamburger mobile */}
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className="lg:hidden p-2 -ml-2 rounded-lg hover:bg-white/10 transition"
+            aria-label="Ouvrir le menu"
+          >
+            {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+
+          {/* Logo → menu principal */}
+          <Link href="/dashboard" className="flex items-center gap-2 hover:opacity-90 transition">
+            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-xs">
+              KTP
+            </div>
+            <span className="font-semibold text-sm hidden sm:inline">KTP Immobilier</span>
+          </Link>
         </div>
-        <button onClick={() => setOpen(!open)} className="p-2">
-          {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+
+        {/* 3-points menu utilisateur */}
+        <UserDropdown />
       </div>
 
-      {/* Mobile sidebar */}
+      {/* Mobile sidebar overlay */}
       {open && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)}>
+        <div
+          className="lg:hidden fixed inset-0 z-[60] bg-black/50"
+          onClick={() => setOpen(false)}
+        >
           <aside
-            className="absolute left-0 top-0 bottom-0 w-72 bg-slate-900 text-white p-4 pt-16 overflow-y-auto"
+            className="absolute left-0 top-0 bottom-0 w-72 bg-slate-900 text-white p-4 pt-16 overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="mb-4 px-1">
+              <p className="text-xs text-slate-400 uppercase tracking-wide">Navigation</p>
+            </div>
             <nav className="space-y-0.5">
               {nav.map((item) => {
                 const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
@@ -170,7 +272,11 @@ export function DashboardShell({
                 );
               })}
             </nav>
-            <button onClick={logout} className="mt-6 w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-red-300 hover:bg-red-500/20">
+            <button
+              type="button"
+              onClick={logout}
+              className="mt-6 w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-red-300 hover:bg-red-500/20"
+            >
               <LogOut className="w-4 h-4" /> Déconnexion
             </button>
           </aside>
@@ -178,7 +284,7 @@ export function DashboardShell({
       )}
 
       {/* Main content */}
-      <main className="flex-1 lg:ml-64 min-h-screen pt-14 lg:pt-0">
+      <main className="flex-1 lg:ml-64 min-h-screen pt-14">
         <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">{children}</div>
       </main>
     </div>

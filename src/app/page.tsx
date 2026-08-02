@@ -6,7 +6,7 @@ export default function Home() {
       {/* Header */}
       <header className="border-b border-border bg-white/95 backdrop-blur sticky top-0 z-50">
         <div className="container-app flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition">
             <div className="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-white font-bold text-sm">
               KTP
             </div>
@@ -14,7 +14,7 @@ export default function Home() {
               <span className="font-semibold text-lg text-primary">KTP Immobilier</span>
               <p className="text-xs text-muted-foreground hidden sm:block">Trouver. Visiter. S&apos;installer.</p>
             </div>
-          </div>
+          </Link>
           <nav className="flex items-center gap-3">
             <Link
               href="/annonces"
