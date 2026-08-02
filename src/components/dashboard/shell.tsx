@@ -28,6 +28,7 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
     { href: "/dashboard/visites", label: "Visites", icon: Calendar },
     { href: "/dashboard/messages", label: "Chat", icon: MessageSquare },
     { href: "/dashboard/agents", label: "Agents", icon: UserCog },
+    { href: "/dashboard/utilisateurs", label: "Utilisateurs", icon: Users },
     { href: "/dashboard/carte", label: "Carte & Tournées", icon: MapPin },
     { href: "/dashboard/ia", label: "Assistant IA", icon: Sparkles },
     { href: "/dashboard/templates", label: "Templates WhatsApp", icon: MessageCircle },

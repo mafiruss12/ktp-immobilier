@@ -33,7 +33,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if ((path.startsWith('/auth/login') || path.startsWith('/auth/register')) && user) {
+  if ((path.startsWith('/auth/login') || path.startsWith('/auth/register')) && user && !path.startsWith('/auth/reset-password')) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)

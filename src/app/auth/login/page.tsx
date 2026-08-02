@@ -137,6 +137,13 @@ export default function LoginPage() {
                 </div>
               )}
 
+              {!needsMfa && (
+                <div className="text-right">
+                  <Link href="/auth/forgot-password" className="text-sm text-orange-400 hover:text-orange-300">
+                    Mot de passe oublié ?
+                  </Link>
+                </div>
+              )}
               <button type="submit" disabled={loading}
                 className="w-full py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white font-semibold hover:from-orange-600 hover:to-orange-700 transition shadow-lg shadow-orange-500/30 disabled:opacity-60">
                 {loading ? "..." : needsMfa ? "Valider le code" : "Se connecter"}
