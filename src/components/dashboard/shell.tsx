@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   LayoutDashboard, Home, Users, Calendar, MessageSquare,
   UserCog, Wallet, BarChart3, Settings, LogOut, Menu, X,
-  Building2, FileText, MoreVertical, User, Sparkles, Bell, MapPin, MessageCircle, History
+  Building2, FileText, MoreVertical, User, Sparkles, Bell, MapPin, MessageCircle, History, Share2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +35,7 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
     { href: "/dashboard/finances", label: "Finances", icon: Wallet },
     { href: "/dashboard/statistiques", label: "Statistiques", icon: BarChart3 },
     { href: "/dashboard/activite", label: "Historique", icon: History },
+    { href: "/dashboard/reseaux-sociaux", label: "Réseaux sociaux", icon: Share2 },
     { href: "/dashboard/parametres", label: "Paramètres", icon: Settings },
   ],
   AGENT: [
