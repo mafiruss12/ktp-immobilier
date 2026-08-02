@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1e40af"/>
+      <stop offset="100%" style="stop-color:#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#f97316"/>
+      <stop offset="100%" style="stop-color:#ea580c"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded square background -->
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <!-- Soft house shape -->
+  <path d="M128 280 L256 160 L384 280 L384 380 Q384 400 364 400 L148 400 Q128 400 128 380 Z" fill="white" opacity="0.95"/>
+  <!-- Door -->
+  <rect x="220" y="300" width="72" height="100" rx="8" fill="#1e40af"/>
+  <!-- Window left -->
+  <rect x="160" y="250" width="40" height="40" rx="6" fill="#16a34a"/>
+  <!-- Window right -->
+  <rect x="312" y="250" width="40" height="40" rx="6" fill="#16a34a"/>
+  <!-- KTP letters bottom bar -->
+  <rect x="0" y="420" width="512" height="92" fill="url(#accent)"/>
+  <text x="256" y="482" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="48" fill="white" letter-spacing="6">KTP</text>
+</svg>

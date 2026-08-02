@@ -217,9 +217,7 @@ export function DashboardShell({
       <aside className="hidden lg:flex lg:w-64 flex-col bg-slate-900 text-white fixed inset-y-0 left-0 z-40">
         <div className="p-5 border-b border-white/10">
           <Link href="/dashboard" className="flex items-center gap-3 hover:opacity-90 transition">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center font-bold text-sm">
-              KTP
-            </div>
+            <img src="/brand/logo.svg" alt="KTP" className="w-10 h-10 rounded-xl shadow" />
             <div>
               <p className="font-semibold text-sm">KTP Immobilier</p>
               <p className="text-xs text-slate-400">{roleLabels[user.role]}</p>
@@ -285,9 +283,7 @@ export function DashboardShell({
 
           {/* Logo → menu principal */}
           <Link href="/dashboard" className="flex items-center gap-2 hover:opacity-90 transition">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-xs">
-              KTP
-            </div>
+            <img src="/brand/logo.svg" alt="KTP" className="w-8 h-8 rounded-lg" />
             <span className="font-semibold text-sm hidden sm:inline">KTP Immobilier</span>
           </Link>
         </div>

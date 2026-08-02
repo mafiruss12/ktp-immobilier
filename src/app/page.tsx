@@ -7,9 +7,7 @@ export default function Home() {
       <header className="border-b border-border bg-white/95 backdrop-blur sticky top-0 z-50">
         <div className="container-app flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition">
-            <div className="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-white font-bold text-sm">
-              KTP
-            </div>
+            <img src="/brand/logo.svg" alt="KTP Immobilier" className="h-10 w-10 rounded-xl shadow-sm" />
             <div>
               <span className="font-semibold text-lg text-primary">KTP Immobilier</span>
               <p className="text-xs text-muted-foreground hidden sm:block">Trouver. Visiter. S&apos;installer.</p>

@@ -92,7 +92,7 @@ export function AnnoncesClient({
       <header className="bg-white border-b sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs">KTP</div>
+            <img src="/brand/logo.svg" alt="KTP" className="w-8 h-8 rounded-lg" />
             <span className="font-semibold text-blue-900">KTP Immobilier</span>
           </Link>
           <div className="flex gap-2 items-center">
