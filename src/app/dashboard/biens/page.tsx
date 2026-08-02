@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatPrice } from "@/lib/utils";
 import Link from "next/link";
-import { Plus, MapPin } from "lucide-react";
+import { Plus } from "lucide-react";
 import { BiensClient } from "./biens-client";
 
 const statusColors: Record<string, string> = {

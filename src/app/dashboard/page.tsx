@@ -1,5 +1,4 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatPrice } from "@/lib/utils";
 import Link from "next/link";
 import { Building2, Calendar, Users, FileText, MessageSquare, TrendingUp } from "lucide-react";
 
