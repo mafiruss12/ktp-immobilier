@@ -38,25 +38,36 @@ export default function Home() {
 
       {/* Hero */}
       <main className="flex-1">
-        <section className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-green-50 py-16 sm:py-24">
-          <div className="container-app text-center">
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-primary mb-4">
+        <section className="relative overflow-hidden min-h-[70vh] sm:min-h-[75vh] flex items-center py-16 sm:py-24">
+          {/* Bannière arrière-plan */}
+          <div
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: "url('/brand/banner.jpg')" }}
+          />
+          {/* Overlay pour lisibilité */}
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-900/75 via-blue-950/70 to-slate-900/80" />
+          <div className="relative z-10 container-app text-center">
+            <div className="inline-flex items-center gap-2 mb-6 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur border border-white/20">
+              <img src="/brand/logo.svg" alt="" className="w-6 h-6 rounded-md" />
+              <span className="text-sm text-white/90 font-medium">Anyama-Ebimpé · Côte d&apos;Ivoire</span>
+            </div>
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white mb-4 drop-shadow-lg">
               Trouver. Visiter. S&apos;installer.
             </h1>
-            <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
+            <p className="text-lg sm:text-xl text-blue-100/90 max-w-2xl mx-auto mb-8 drop-shadow">
               La plateforme immobilière de confiance à Anyama-Ebimpé.
               Agents terrain, annonces vérifiées, visites organisées.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/annonces"
-                className="inline-flex items-center justify-center px-8 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-blue-800 transition shadow-lg shadow-blue-500/20"
+                className="inline-flex items-center justify-center px-8 py-3.5 rounded-xl bg-orange-500 text-white font-semibold hover:bg-orange-600 transition shadow-lg shadow-orange-500/30"
               >
                 Voir les annonces
               </Link>
               <Link
                 href="/auth/register"
-                className="inline-flex items-center justify-center px-8 py-3 rounded-xl bg-white border-2 border-primary text-primary font-semibold hover:bg-blue-50 transition"
+                className="inline-flex items-center justify-center px-8 py-3.5 rounded-xl bg-white/15 backdrop-blur border border-white/40 text-white font-semibold hover:bg-white/25 transition"
               >
                 Créer un compte
               </Link>
