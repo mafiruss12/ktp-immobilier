@@ -97,6 +97,33 @@ export function DashboardShell({
     setMenuOpen(false);
   }, [pathname]);
 
+  // Déconnexion automatique après 15 min d'inactivité
+  useEffect(() => {
+    const IDLE_MS = 15 * 60 * 1000;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const reset = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const supabase = createClient();
+        await supabase.auth.signOut();
+        try {
+          alert("Session expirée pour inactivité (15 min). Reconnectez-vous.");
+        } catch { /* */ }
+        router.replace("/auth/login");
+      }, IDLE_MS);
+    };
+    const events: (keyof WindowEventMap)[] = [
+      "mousedown", "mousemove", "keydown", "touchstart", "scroll", "click",
+    ];
+    events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    reset();
+    return () => {
+      if (timer) clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, reset));
+    };
+  }, [router]);
+
+
   // Notifications navigateur pour nouveaux messages / alertes
   useEffect(() => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
