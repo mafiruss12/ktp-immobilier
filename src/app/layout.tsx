@@ -13,18 +13,29 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KTP Immobilier — Trouver. Visiter. S'installer.",
-  description: "Plateforme immobilière Anyama-Ebimpé, Côte d'Ivoire.",
-  robots: {
-    index: false,
-    follow: false,
-    nocache: true,
-    googleBot: {
-      index: false,
-      follow: false,
-      noimageindex: true,
-    },
+  title: "KTP Immobilier — Trouver. Visiter. S'installer. | Anyama-Ebimpé, Côte d'Ivoire",
+  description:
+    "KTP Immobilier : annonces immobilières à Anyama-Ebimpé et en Côte d'Ivoire. Maisons, terrains, appartements à vendre ou à louer. Trouver. Visiter. S'installer.",
+  keywords: [
+    "immobilier Côte d'Ivoire",
+    "Anyama",
+    "Ebimpé",
+    "maison à vendre Abidjan",
+    "location appartement",
+    "terrain à vendre",
+    "KTP Immobilier",
+  ],
+  authors: [{ name: "KTP Immobilier" }],
+  robots: { index: true, follow: true },
+  openGraph: {
+    title: "KTP Immobilier — Trouver. Visiter. S'installer.",
+    description: "Plateforme immobilière Anyama-Ebimpé, Côte d'Ivoire.",
+    url: "https://ktp-immobilier.vercel.app",
+    siteName: "KTP Immobilier",
+    locale: "fr_FR",
+    type: "website",
   },
+  alternates: { canonical: "https://ktp-immobilier.vercel.app" },
 };
 
 export default function RootLayout({
@@ -34,10 +45,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr">
-      <head>
-        <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
-        <meta name="googlebot" content="noindex, nofollow, noimageindex" />
-      </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background text-foreground`}>
         {children}
       </body>
