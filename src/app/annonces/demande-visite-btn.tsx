@@ -1,58 +1,26 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 
+/**
+ * Redirige vers le chat IA d'organisation de visite (n8n + fallback local).
+ * Pas d'accès localisation / propriétaire côté visiteur.
+ */
 export function DemandeVisiteBtn({ bienId }: { bienId: string }) {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState("");
-
-  async function handleClick() {
-    setError("");
-    setLoading(true);
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      router.push(`/auth/login?redirect=/annonces`);
-      return;
-    }
-
-    const res = await fetch("/api/visites", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bien_id: bienId }),
-    });
-    const json = await res.json();
-    setLoading(false);
-    if (!res.ok) {
-      setError(json.error || "Erreur");
-      return;
-    }
-    setDone(true);
-  }
-
-  if (done) {
-    return (
-      <div className="mt-4 text-center py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-sm font-medium">
-        Demande envoyée ✓
-      </div>
-    );
-  }
 
   return (
-    <div className="mt-4">
+    <div className="mt-1">
       <button
         type="button"
-        onClick={handleClick}
-        disabled={loading}
-        className="w-full text-center py-2.5 rounded-xl bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition disabled:opacity-50"
+        onClick={() => router.push(`/annonces/${bienId}/visite-ia`)}
+        className="w-full text-center py-2.5 rounded-xl bg-orange-500 text-white text-sm font-semibold hover:bg-orange-600 transition shadow-sm"
       >
-        {loading ? "Envoi..." : "Demander une visite"}
+        Demander une visite
       </button>
-      {error && <p className="text-xs text-red-600 mt-1 text-center">{error}</p>}
+      <p className="text-[11px] text-slate-400 text-center mt-1.5">
+        Conversation avec l&apos;assistant KTP pour planifier la visite
+      </p>
     </div>
   );
 }

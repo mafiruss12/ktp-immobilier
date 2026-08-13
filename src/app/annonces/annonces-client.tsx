@@ -176,7 +176,15 @@ export function AnnoncesClient({
                     </p>
                     <p className="text-lg font-bold text-blue-700 mt-2">{formatPrice(Number(b.prix))}</p>
                     <p className="text-xs text-slate-400 mt-1">{b.type}{b.sous_type ? ` · ${String(b.sous_type).replace("_", " ")}` : ""}</p>
-                    <DemandeVisiteBtn bienId={b.id} />
+                    <div className="mt-3 space-y-2">
+                      <DemandeVisiteBtn bienId={b.id} />
+                      <Link
+                        href={`/annonces/${b.id}`}
+                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition"
+                      >
+                        Voir plus de détail
+                      </Link>
+                    </div>
                   </div>
                 </div>
               );

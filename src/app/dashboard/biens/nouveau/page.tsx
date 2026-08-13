@@ -17,6 +17,8 @@ export default function NouveauBienPage() {
   const [offline, setOffline] = useState(false);
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [videos, setVideos] = useState<File[]>([]);
+  const videoRef = useRef<HTMLInputElement>(null);
   const [proprietaires, setProprietaires] = useState<{ id: string; nom: string; prenoms: string | null }[]>([]);
   const [form, setForm] = useState({
     titre: "", description: "", prix: "", type: "MAISON", sous_type: "STUDIO",
@@ -81,6 +83,11 @@ export default function NouveauBienPage() {
     );
   }
 
+  function onVideos(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith("video/"));
+    setVideos((prev) => [...prev, ...files].slice(0, 3));
+  }
+
   function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
@@ -135,6 +142,39 @@ export default function NouveauBienPage() {
           url: urlData.publicUrl,
           storage_path: path,
           is_cover: i === 0,
+          ordre: i,
+        });
+      }
+    }
+
+    // Upload videos (max 3)
+    for (let i = 0; i < videos.length; i++) {
+      const file = videos[i];
+      const ext = file.name.split(".").pop() || "mp4";
+      const path = `${data.id}/video_${Date.now()}_${i}.${ext}`;
+      const bucket = "biens-videos";
+      let upErr = (await supabase.storage.from(bucket).upload(path, file, { upsert: true })).error;
+      // fallback same photos bucket if videos bucket missing
+      if (upErr) {
+        const alt = await supabase.storage.from("biens-photos").upload(path, file, { upsert: true });
+        upErr = alt.error;
+        if (!upErr) {
+          const { data: urlData } = supabase.storage.from("biens-photos").getPublicUrl(path);
+          await supabase.from("videos_biens").insert({
+            bien_id: data.id,
+            url: urlData.publicUrl,
+            storage_path: path,
+            titre: file.name,
+            ordre: i,
+          });
+        }
+      } else {
+        const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(path);
+        await supabase.from("videos_biens").insert({
+          bien_id: data.id,
+          url: urlData.publicUrl,
+          storage_path: path,
+          titre: file.name,
           ordre: i,
         });
       }
@@ -245,10 +285,16 @@ export default function NouveauBienPage() {
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-2">Photos (max 8)</label>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" multiple className="hidden" onChange={onFiles} />
+          <input ref={videoRef} type="file" accept="video/*" multiple className="hidden" onChange={onVideos} />
           <button type="button" onClick={() => fileRef.current?.click()}
             className="w-full py-4 rounded-xl border-2 border-dashed border-slate-300 text-slate-600 flex flex-col items-center gap-2 hover:border-blue-400 hover:bg-blue-50 transition">
             <Camera className="w-8 h-8 text-slate-400" />
-            <span className="text-sm font-medium">Prendre / choisir des photos</span>
+            <span className="text-sm font-medium">Importer photos (maison ou terrain)</span>
+          </button>
+          <button type="button" onClick={() => videoRef.current?.click()}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-slate-300 text-slate-600 hover:border-blue-400 hover:bg-blue-50 transition">
+            <Camera className="w-5 h-5" />
+            <span className="text-sm font-medium">Importer vidéos maison / terrain (max 3){videos.length ? ` — ${videos.length}` : ""}</span>
           </button>
           {previews.length > 0 && (
             <div className="grid grid-cols-4 gap-2 mt-3">
