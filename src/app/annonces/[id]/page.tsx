@@ -12,10 +12,10 @@ type Video = { url: string; titre?: string | null; ordre?: number };
 export default async function AnnonceDetailPage({
   params,
 }: {
-  params: Promise<{ id: string }> | { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const resolved = await Promise.resolve(params);
-  const id = String(resolved?.id || "").trim();
+  const { id: rawId } = await params;
+  const id = String(rawId || "").trim();
   if (!id) notFound();
 
   const supabase = await createClient();
