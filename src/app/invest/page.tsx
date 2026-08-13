@@ -43,7 +43,12 @@ export default async function InvestListPage() {
         </p>
         <div className="mt-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
           KTP Invest fait partie de la plateforme KTP Immobilier. Ce n&apos;est pas un établissement
-          financier. Les intérêts sont traités par l&apos;équipe KTP.
+          financier. Mode PRE_LAUNCH : information et intérêts uniquement — aucun paiement
+          d&apos;investissement.
+        </div>
+        <div className="mt-2 flex flex-wrap gap-3 text-xs">
+          <a href="/investissement-risques" className="text-blue-600 hover:underline">Risques</a>
+          <a href="/mentions-legales" className="text-blue-600 hover:underline">Mentions légales</a>
         </div>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
