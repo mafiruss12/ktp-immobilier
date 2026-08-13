@@ -81,6 +81,7 @@ export function BiensClient({
                   </>
                 )}
               </div>
+              <p className="mt-2 text-xs font-medium text-blue-600">Appuyer pour modifier · supprimer · attribuer →</p>
             </div>
           </Link>
         );
