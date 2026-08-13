@@ -4,30 +4,57 @@ import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/utils";
 import { DemandeVisiteBtn } from "../demande-visite-btn";
 
+export const dynamic = "force-dynamic";
+
+type Photo = { url: string; is_cover?: boolean; ordre?: number };
+type Video = { url: string; titre?: string | null; ordre?: number };
+
 export default async function AnnonceDetailPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string }> | { id: string };
 }) {
-  const { id } = await params;
+  const resolved = await Promise.resolve(params);
+  const id = String(resolved?.id || "").trim();
+  if (!id) notFound();
+
   const supabase = await createClient();
 
-  const { data: bien } = await supabase
+  // 1) Bien + photos uniquement (ne doit jamais planter si videos_biens n'existe pas)
+  const { data: bien, error } = await supabase
     .from("biens")
-    .select("id, titre, prix, type, sous_type, transaction, description, photos_biens(url, is_cover, ordre), videos_biens(url, titre, ordre)")
+    .select(
+      "id, titre, prix, type, sous_type, transaction, description, status, photos_biens(url, is_cover, ordre)"
+    )
     .eq("id", id)
-    .eq("status", "PUBLIE")
     .maybeSingle();
 
-  if (!bien) notFound();
+  if (error) {
+    console.error("[annonce-detail]", error.message);
+  }
 
-  const photos = [...(bien.photos_biens || [])].sort(
-    (a: { ordre?: number }, b: { ordre?: number }) => (a.ordre ?? 0) - (b.ordre ?? 0)
-  );
-  const videos = [...((bien as { videos_biens?: { url: string; titre?: string; ordre?: number }[] }).videos_biens || [])].sort(
+  // Publie uniquement pour les visiteurs ; si pas trouvé → 404 métier (pas crash)
+  if (!bien || (bien as { status?: string }).status !== "PUBLIE") {
+    notFound();
+  }
+
+  // 2) Vidéos optionnelles (table peut être absente)
+  let videos: Video[] = [];
+  try {
+    const { data: vids, error: vErr } = await supabase
+      .from("videos_biens")
+      .select("url, titre, ordre")
+      .eq("bien_id", id)
+      .order("ordre", { ascending: true });
+    if (!vErr && vids) videos = vids as Video[];
+  } catch {
+    videos = [];
+  }
+
+  const photos = ([...((bien as { photos_biens?: Photo[] }).photos_biens || [])] as Photo[]).sort(
     (a, b) => (a.ordre ?? 0) - (b.ordre ?? 0)
   );
-  const cover = photos.find((p: { is_cover?: boolean }) => p.is_cover)?.url || photos[0]?.url;
+  const cover = photos.find((p) => p.is_cover)?.url || photos[0]?.url;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -54,7 +81,7 @@ export default async function AnnonceDetailPage({
 
         {photos.length > 1 && (
           <div className="grid grid-cols-4 gap-2">
-            {photos.map((p: { url: string }, i: number) => (
+            {photos.map((p, i) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={i} src={p.url} alt="" className="aspect-square object-cover rounded-xl" />
             ))}
@@ -85,15 +112,18 @@ export default async function AnnonceDetailPage({
           {bien.description && (
             <div>
               <h2 className="text-sm font-semibold text-slate-800 mb-1">Description</h2>
-              <p className="text-slate-600 text-sm whitespace-pre-wrap leading-relaxed">{bien.description}</p>
+              <p className="text-slate-600 text-sm whitespace-pre-wrap leading-relaxed">
+                {bien.description}
+              </p>
             </div>
           )}
           <p className="text-xs text-slate-400">
-            La localisation exacte et les coordonnées du propriétaire sont communiquées uniquement après validation d&apos;une demande de visite.
+            La localisation exacte et les coordonnées du propriétaire sont communiquées uniquement
+            après validation d&apos;une demande de visite.
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border p-4">
+        <div className="bg-white rounded-2xl border p-4 space-y-2">
           <DemandeVisiteBtn bienId={bien.id} />
         </div>
       </main>
