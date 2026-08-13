@@ -100,6 +100,7 @@ export function AnnoncesClient({
               className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">
               <Filter className="w-4 h-4" />
             </button>
+            <Link href="/invest" className="text-sm font-medium text-orange-600 px-2">KTP Invest</Link>
             <Link href="/auth/login" className="text-sm font-medium text-slate-600 px-2">Connexion</Link>
           </div>
         </div>

@@ -62,8 +62,14 @@ export default function Home() {
                 Voir les annonces
               </Link>
               <Link
-                href="/auth/register"
+                href="/invest"
                 className="inline-flex items-center justify-center px-8 py-3.5 rounded-xl bg-white/15 backdrop-blur border border-white/40 text-white font-semibold hover:bg-white/25 transition"
+              >
+                KTP Invest
+              </Link>
+              <Link
+                href="/auth/register"
+                className="inline-flex items-center justify-center px-8 py-3.5 rounded-xl bg-emerald-500/90 text-white font-semibold hover:bg-emerald-600 transition"
               >
                 Créer un compte
               </Link>

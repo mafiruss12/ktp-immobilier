@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   LayoutDashboard, Home, Users, Calendar, MessageSquare,
   UserCog, Wallet, BarChart3, Settings, LogOut, Menu, X,
-  Building2, FileText, MoreVertical, User, Sparkles, Bell, MapPin, MessageCircle, History, Share2
+  Building2, FileText, MoreVertical, User, Sparkles, Bell, MapPin, MessageCircle, History, Share2, TrendingUp
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,7 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
   SUPER_ADMIN: [
     { href: "/dashboard", label: "Vue d'ensemble", icon: LayoutDashboard },
     { href: "/dashboard/biens", label: "Biens", icon: Building2 },
+    { href: "/dashboard/invest", label: "KTP Invest", icon: TrendingUp },
     { href: "/dashboard/annonces", label: "Annonces / Validation", icon: FileText },
     { href: "/dashboard/proprietaires", label: "Propriétaires", icon: Users },
     { href: "/dashboard/visites", label: "Visites", icon: Calendar },
@@ -53,6 +54,7 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
   CLIENT: [
     { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
     { href: "/annonces", label: "Annonces", icon: Home },
+    { href: "/invest", label: "KTP Invest", icon: TrendingUp },
     { href: "/dashboard/visites", label: "Mes demandes", icon: Calendar },
     { href: "/dashboard/messages", label: "Chat", icon: MessageSquare },
     { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
