@@ -37,6 +37,18 @@ export function InteretForm({ projetId }: { projetId: string }) {
       return;
     }
 
+    try {
+      await fetch("/api/invest/notify-interest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projet_id: projetId,
+          nom: nom.trim(),
+          montant: montant ? Number(montant) : null,
+        }),
+      });
+    } catch { /* */ }
+
     if (user && montant) {
       await supabase.from("contributions").insert({
         projet_id: projetId,

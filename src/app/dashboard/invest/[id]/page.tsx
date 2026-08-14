@@ -214,6 +214,18 @@ export default function EditProjetInvestPage() {
       entity_type: "tranches_deblocage",
       entity_id: tid,
     });
+    if (st === "VALIDATED" || st === "PAID_OFFLINE") {
+      const { data: admins } = await supabase.from("profiles").select("id").eq("role", "SUPER_ADMIN");
+      for (const a of admins || []) {
+        await supabase.from("notifications").insert({
+          user_id: a.id,
+          title: "Tranche Invest " + st,
+          body: `Tranche ${tid.slice(0, 8)}… → ${st}`,
+          type: "invest_tranche",
+          link: `/dashboard/invest/${id}`,
+        });
+      }
+    }
     await load();
   }
 
@@ -282,9 +294,31 @@ export default function EditProjetInvestPage() {
           <input type="checkbox" checked={inviteOnly} onChange={(e) => setInviteOnly(e.target.checked)} />
           Projet sur invitation uniquement (cercle restreint)
         </label>
-        <button type="button" onClick={saveMeta} className="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm">
-          Enregistrer
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={saveMeta} className="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm">
+            Enregistrer
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await fetch("/api/invest/score", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ projet_id: id }),
+              });
+              const data = await res.json();
+              if (!res.ok) {
+                setError(data.error || "Score impossible");
+                return;
+              }
+              setScore(data.score);
+              setOk(`Score calculé : ${data.score}/100 (indicatif)`);
+            }}
+            className="px-3 py-2 rounded-xl bg-violet-600 text-white text-sm"
+          >
+            Calculer score auto
+          </button>
+        </div>
       </section>
 
       <section className="bg-white border rounded-2xl p-5 space-y-4">
