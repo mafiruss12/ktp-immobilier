@@ -37,7 +37,7 @@ function PaymentsList() {
         .select("id, amount, status, transaction_id")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
-      setRows((data as any) || []);
+      setRows((data as { id: string; amount: number; status: string; transaction_id: string | null }[]) || []);
     })();
   }, []);
   return (

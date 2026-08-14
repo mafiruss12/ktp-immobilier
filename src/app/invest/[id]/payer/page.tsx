@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 export default function PayerPage() {
   const params = useParams();
-  const search = useSearchParams();
   const projetId = String(params?.id || "");
-  const txFromUrl = search.get("tx") || "";
+  const [txFromUrl, setTxFromUrl] = useState("");
   const [amount, setAmount] = useState("50000");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -19,6 +18,10 @@ export default function PayerPage() {
   const [titre, setTitre] = useState("");
 
   useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      setTxFromUrl(q.get("tx") || "");
+    } catch { /* */ }
     (async () => {
       const supabase = createClient();
       const { data: p } = await supabase
