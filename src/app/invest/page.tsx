@@ -49,6 +49,9 @@ export default async function InvestListPage() {
         <div className="mt-2 flex flex-wrap gap-3 text-xs">
           <a href="/investissement-risques" className="text-blue-600 hover:underline">Risques</a>
           <a href="/mentions-legales" className="text-blue-600 hover:underline">Mentions légales</a>
+          <a href="/conditions" className="text-blue-600 hover:underline">CGU</a>
+          <a href="/confidentialite" className="text-blue-600 hover:underline">Confidentialité</a>
+          <a href="/cookies" className="text-blue-600 hover:underline">Cookies</a>
         </div>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">

@@ -87,6 +87,12 @@ export default async function InvestDetailPage({
           {projet.promoteur_nom && (
             <p className="text-sm text-slate-500">Porteur : {projet.promoteur_nom}</p>
           )}
+          {typeof projet.confidence_score === "number" && projet.confidence_score > 0 && (
+            <p className="text-sm text-emerald-700">Score de confiance (manuel) : {projet.confidence_score}/100</p>
+          )}
+          {projet.return_note && (
+            <p className="text-xs text-slate-500">Retour (indicatif, non garanti) : {projet.return_note}</p>
+          )}
           <p className="text-xl font-semibold text-orange-600">
             {formatFCFA(cible)}{" "}
             <span className="text-xs font-normal text-slate-400">(montant indicatif)</span>

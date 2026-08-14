@@ -369,6 +369,35 @@ export default function DashboardInvestPage() {
         </button>
       </form>
 
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          const bien_id = String(fd.get("bien_id") || "").trim();
+          if (!bien_id) return;
+          const res = await fetch("/api/invest/from-bien", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ bien_id }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setError(data.error || "Erreur");
+            return;
+          }
+          setOk("Projet créé depuis le bien — complétez les risques.");
+          window.location.href = `/dashboard/invest/${data.projet_id}`;
+        }}
+        className="bg-white border rounded-2xl p-5 space-y-2"
+      >
+        <h2 className="font-semibold text-slate-900">Créer un projet depuis un bien</h2>
+        <input name="bien_id" required placeholder="UUID du bien" className="w-full px-3 py-2.5 rounded-xl border outline-none text-sm" />
+        <button type="submit" className="px-4 py-2 rounded-xl bg-orange-500 text-white text-sm">
+          Passerelle bien → Invest
+        </button>
+      </form>
+
+
       <div>
         <h2 className="font-semibold mb-3">Projets ({projets.length})</h2>
         {loading ? (
