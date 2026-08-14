@@ -30,6 +30,21 @@ const TEMPLATES = [
     body: `🏠 *{titre}*\n💰 {prix} FCFA\n📍 {adresse}\n\nBien vérifié par KTP Immobilier.\nDemandez une visite : {lien}\n\n#Immobilier #Anyama #KTP`,
   },
   {
+    id: "invest_interet",
+    title: "KTP Invest — Accusé intérêt",
+    body: `Bonjour {nom},\n\nNous avons bien reçu votre intérêt pour le projet *{titre}* sur KTP Invest.\nMontant indicatif noté. Un membre de l'équipe vous recontacte.\n\n⚠️ Ceci n'est pas une confirmation d'investissement ni un paiement.\n\nKTP Immobilier / KTP Invest\n{lien}`,
+  },
+  {
+    id: "invest_kyc",
+    title: "KTP Invest — Demande KYC",
+    body: `Bonjour {nom},\n\nPour avancer sur KTP Invest (*{titre}*), merci de déposer votre KYC (CNI + selfie) dans votre espace :\n{lien}/dashboard/kyc\n\nKTP Invest`,
+  },
+  {
+    id: "invest_tranche",
+    title: "KTP Invest — Mise à jour tranche",
+    body: `Bonjour {nom},\n\nMise à jour projet *{titre}* : une étape / tranche a progressé.\nDétails dans votre espace KTP.\n\nCapital non garanti.\nKTP Invest — {lien}`,
+  },
+  {
     id: "demande_docs",
     title: "Demande de documents",
     body: `Bonjour {nom},\n\nPour finaliser votre dossier concernant *{titre}*, merci de nous transmettre :\n- Pièce d'identité\n- Justificatif de revenus\n\nMerci,\nKTP Immobilier`,

@@ -44,6 +44,8 @@ export function InteretForm({ projetId }: { projetId: string }) {
         body: JSON.stringify({
           projet_id: projetId,
           nom: nom.trim(),
+          telephone: telephone.trim(),
+          email: email.trim(),
           montant: montant ? Number(montant) : null,
         }),
       });
