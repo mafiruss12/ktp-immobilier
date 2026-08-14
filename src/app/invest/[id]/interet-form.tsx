@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import Link from "next/link";
 
 export function InteretForm({ projetId }: { projetId: string }) {
   const [nom, setNom] = useState("");
@@ -20,6 +21,7 @@ export function InteretForm({ projetId }: { projetId: string }) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
+
     const { error: err } = await supabase.from("interets_invest").insert({
       projet_id: projetId,
       user_id: user?.id || null,
@@ -29,19 +31,45 @@ export function InteretForm({ projetId }: { projetId: string }) {
       montant_souhaite: montant ? Number(montant) : null,
       status: "INTERET",
     });
-    setLoading(false);
     if (err) {
+      setLoading(false);
       setError(err.message);
       return;
     }
+
+    if (user && montant) {
+      await supabase.from("contributions").insert({
+        projet_id: projetId,
+        user_id: user.id,
+        montant: Number(montant),
+        status: "INTEREST",
+        notes: "Intention PRE_LAUNCH — pas un paiement",
+      });
+      await supabase.from("investor_profiles").upsert(
+        {
+          user_id: user.id,
+          full_name: nom.trim() || null,
+          phone: telephone.trim() || null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" }
+      );
+    }
+
+    setLoading(false);
     setDone(true);
   }
 
   if (done) {
     return (
-      <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm p-4">
-        Intérêt enregistré. L&apos;équipe KTP vous recontactera. Ceci n&apos;est pas un paiement ni un
-        engagement définitif.
+      <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm p-4 space-y-2">
+        <p>
+          Intérêt enregistré. Ce n&apos;est <strong>pas</strong> un investissement ni un paiement. L&apos;équipe
+          KTP vous recontactera.
+        </p>
+        <Link href="/dashboard/investisseur" className="text-blue-700 underline text-xs">
+          Voir mon espace investisseur
+        </Link>
       </div>
     );
   }
@@ -71,11 +99,17 @@ export function InteretForm({ projetId }: { projetId: string }) {
       <input
         type="number"
         min={0}
-        placeholder="Montant souhaité (FCFA)"
+        placeholder="Montant d'intérêt indicatif (FCFA)"
         value={montant}
         onChange={(e) => setMontant(e.target.value)}
         className="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
       />
+      <p className="text-[11px] text-slate-500">
+        Aucun débit. Paiement en ligne désactivé (PRE_LAUNCH).{" "}
+        <Link href="/dashboard/kyc" className="text-blue-600">
+          KYC
+        </Link>
+      </p>
       {error && <p className="text-xs text-red-600">{error}</p>}
       <button
         type="submit"

@@ -238,6 +238,12 @@ export default function DashboardInvestPage() {
           <span className="font-semibold text-red-600">désactivés</span>
         </p>
         <div className="flex flex-wrap gap-3 mt-2 text-sm">
+          <Link href="/dashboard/invest/kyc" className="text-blue-600 hover:underline">
+            KYC à valider
+          </Link>
+          <Link href="/dashboard/missions" className="text-blue-600 hover:underline">
+            Missions terrain
+          </Link>
           <Link href="/invest" className="text-blue-600 hover:underline">
             Page publique
           </Link>
