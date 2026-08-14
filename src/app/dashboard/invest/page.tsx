@@ -234,9 +234,40 @@ export default function DashboardInvestPage() {
         <h1 className="text-2xl font-bold text-slate-900">KTP Invest</h1>
         <p className="text-sm text-slate-500 mt-1">
           Mode réglementaire :{" "}
-          <span className="font-semibold text-amber-700">{mode}</span> — paiements investissement{" "}
-          <span className="font-semibold text-red-600">désactivés</span>
+          <span className="font-semibold text-amber-700">{mode}</span>
         </p>
+        <div className="flex flex-wrap gap-2 mt-2">
+          <button
+            type="button"
+            onClick={async () => {
+              const supabase = createClient();
+              const { data: { user } } = await supabase.auth.getUser();
+              await supabase.from("system_settings").upsert({ key: "REGULATORY_MODE", value: "AUTHORIZED", updated_at: new Date().toISOString() });
+              await supabase.from("system_settings").upsert({ key: "INVEST_PAYMENTS_ENABLED", value: "true", updated_at: new Date().toISOString() });
+              await supabase.from("audit_logs").insert({ actor_id: user?.id, action: "REGULATORY_AUTHORIZED", entity_type: "system_settings", entity_id: "REGULATORY_MODE", new_value: { mode: "AUTHORIZED" } });
+              setMode("AUTHORIZED");
+              setOk("Mode AUTHORIZED + paiements activés (nécessite clés CinetPay Vercel).");
+            }}
+            className="text-xs px-3 py-1.5 rounded-lg bg-emerald-600 text-white"
+          >
+            Activer paiements (AUTHORIZED)
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              const supabase = createClient();
+              const { data: { user } } = await supabase.auth.getUser();
+              await supabase.from("system_settings").upsert({ key: "REGULATORY_MODE", value: "PRE_LAUNCH", updated_at: new Date().toISOString() });
+              await supabase.from("system_settings").upsert({ key: "INVEST_PAYMENTS_ENABLED", value: "false", updated_at: new Date().toISOString() });
+              await supabase.from("audit_logs").insert({ actor_id: user?.id, action: "REGULATORY_PRE_LAUNCH", entity_type: "system_settings", entity_id: "REGULATORY_MODE", new_value: { mode: "PRE_LAUNCH" } });
+              setMode("PRE_LAUNCH");
+              setOk("Retour PRE_LAUNCH — paiements coupés.");
+            }}
+            className="text-xs px-3 py-1.5 rounded-lg bg-slate-700 text-white"
+          >
+            Couper (PRE_LAUNCH)
+          </button>
+        </div>
         <div className="flex flex-wrap gap-3 mt-2 text-sm">
           <Link href="/dashboard/invest/kyc" className="text-blue-600 hover:underline">
             KYC à valider

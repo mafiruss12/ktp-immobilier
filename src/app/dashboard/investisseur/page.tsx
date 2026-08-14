@@ -24,6 +24,38 @@ type Contrib = {
   created_at: string;
 };
 
+
+function PaymentsList() {
+  const [rows, setRows] = useState<{ id: string; amount: number; status: string; transaction_id: string | null }[]>([]);
+  useEffect(() => {
+    (async () => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from("payment_transactions")
+        .select("id, amount, status, transaction_id")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+      setRows((data as any) || []);
+    })();
+  }, []);
+  return (
+    <section className="bg-white border rounded-2xl p-5">
+      <h2 className="font-semibold mb-2">Mes paiements</h2>
+      {rows.length === 0 && <p className="text-sm text-slate-500">Aucun paiement.</p>}
+      <ul className="space-y-2">
+        {rows.map((r) => (
+          <li key={r.id} className="text-sm">
+            {Number(r.amount).toLocaleString("fr-FR")} XOF — {r.status}
+            {r.transaction_id ? ` · ${r.transaction_id}` : ""}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function InvestisseurDashboard() {
   const [prof, setProf] = useState<Profile | null>(null);
   const [interets, setInterets] = useState<Interest[]>([]);
@@ -98,8 +130,7 @@ export default function InvestisseurDashboard() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Espace investisseur</h1>
         <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-2">
-          Mode <strong>{mode}</strong> — le module de paiement / portefeuille financier n&apos;est{" "}
-          <strong>pas ouvert</strong>. Vous pouvez compléter votre profil, le KYC et suivre vos intérêts.
+          Mode <strong>{mode}</strong>. Si AUTHORIZED, les paiements CinetPay sont disponibles sur les fiches projet. Capital non garanti.
         </p>
       </div>
 
@@ -161,6 +192,7 @@ export default function InvestisseurDashboard() {
         </ul>
       </section>
 
+      <PaymentsList />
       <Link href="/invest" className="text-sm text-orange-600 hover:underline">
         Voir les projets KTP Invest →
       </Link>

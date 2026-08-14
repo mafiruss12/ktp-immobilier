@@ -151,12 +151,28 @@ export default async function InvestDetailPage({
         )}
 
         {projet.status === "OUVERT" && (
-          <div className="bg-white rounded-2xl border p-5">
-            <h2 className="font-semibold text-slate-900 mb-1">Manifeste mon intérêt</h2>
-            <p className="text-xs text-slate-500 mb-3">
-              Ceci n&apos;est pas un investissement ni un paiement. Mode {mode}.
-            </p>
-            <InteretForm projetId={projet.id} />
+          <div className="bg-white rounded-2xl border p-5 space-y-4">
+            {mode === "AUTHORIZED" && (
+              <div>
+                <h2 className="font-semibold text-slate-900 mb-1">Investir (paiement)</h2>
+                <p className="text-xs text-slate-500 mb-2">
+                  Paiement réel via CinetPay (Mobile Money / carte). Capital non garanti.
+                </p>
+                <Link
+                  href={`/invest/${projet.id}/payer`}
+                  className="inline-flex w-full items-center justify-center py-3 rounded-xl bg-orange-500 text-white font-semibold hover:bg-orange-600"
+                >
+                  Investir maintenant
+                </Link>
+              </div>
+            )}
+            <div>
+              <h2 className="font-semibold text-slate-900 mb-1">Manifeste mon intérêt</h2>
+              <p className="text-xs text-slate-500 mb-3">
+                Sans paiement — mode {mode}.
+              </p>
+              <InteretForm projetId={projet.id} />
+            </div>
           </div>
         )}
 

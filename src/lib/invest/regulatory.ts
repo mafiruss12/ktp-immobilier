@@ -31,7 +31,7 @@ export const RISK_LABELS: Record<string, string> = {
 };
 
 export const DEFAULT_DISCLAIMER =
-  "Investir comporte des risques de perte partielle ou totale du capital. Aucun rendement n'est garanti. Les informations sont indicatives. KTP Invest n'est pas un établissement financier. Module d'investissement financier non ouvert (mode PRE_LAUNCH).";
+  "Investir comporte des risques de perte partielle ou totale du capital. Aucun rendement n'est garanti. Les informations sont indicatives. KTP Invest n'est pas un établissement financier. En mode AUTHORIZED, les paiements passent par un agrégateur agréé. Capital non garanti. Cadre juridique local à respecter.";
 
 export function assertInvestPaymentsAllowed(opts: {
   regulatoryMode: string;
