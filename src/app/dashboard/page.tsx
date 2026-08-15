@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Building2, Calendar, Users, FileText, MessageSquare, TrendingUp } from "lucide-react";
+import { FrequencyPanel } from "@/components/stats/frequency-panel";
+import { buildFrequencies } from "@/lib/stats/frequencies";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -38,6 +40,38 @@ export default async function DashboardPage() {
       supabase.from("visites").select("id", { count: "exact", head: true }).eq("client_id", user!.id),
     ]);
     stats = { biens: 0, enAttente: 0, visites: v.count || 0, proprietaires: 0, publies: 0 };
+  }
+
+
+  let freqBiens = { total: 0, rows: [] as ReturnType<typeof buildFrequencies>["rows"] };
+  let freqInvest = { total: 0, rows: [] as ReturnType<typeof buildFrequencies>["rows"] };
+  if (role === "SUPER_ADMIN") {
+    const { data: biensRows } = await supabase.from("biens").select("status");
+    const statuses = ["BROUILLON", "EN_ATTENTE", "VALIDE", "PUBLIE", "LOUE", "VENDU", "ARCHIVE"];
+    const labels: Record<string, string> = {
+      BROUILLON: "Brouillon",
+      EN_ATTENTE: "En attente",
+      VALIDE: "Validé",
+      PUBLIE: "Publié",
+      LOUE: "Loué",
+      VENDU: "Vendu",
+      ARCHIVE: "Archivé",
+    };
+    const counts = statuses.map((s) => ({
+      key: s,
+      label: labels[s] || s,
+      count: (biensRows || []).filter((b: { status: string }) => b.status === s).length,
+    }));
+    freqBiens = buildFrequencies(counts);
+
+    const { data: invRows } = await supabase.from("projets_invest").select("status");
+    const invSt = ["BROUILLON", "EN_REVUE", "OUVERT", "COMPLET", "EN_COURS", "CLOTURE", "ANNULE"];
+    const invCounts = invSt.map((s) => ({
+      key: s,
+      label: s,
+      count: (invRows || []).filter((b: { status: string }) => b.status === s).length,
+    }));
+    freqInvest = buildFrequencies(invCounts);
   }
 
   const cards = role === "SUPER_ADMIN" ? [
@@ -86,6 +120,31 @@ export default async function DashboardPage() {
           );
         })}
       </div>
+
+      {role === "SUPER_ADMIN" && (
+        <div className="space-y-4 mb-8">
+          <FrequencyPanel
+            title="Fréquences — biens immobiliers"
+            subtitle="Absolue (nombre) · Relative (% du parc) · Cumulée (ordre des statuts)"
+            total={freqBiens.total}
+            rows={freqBiens.rows}
+            accent="blue"
+          />
+          <FrequencyPanel
+            title="Fréquences — projets KTP Invest"
+            subtitle="Répartition des projets par statut"
+            total={freqInvest.total}
+            rows={freqInvest.rows}
+            accent="orange"
+          />
+          <p className="text-xs text-slate-400">
+            Détail Invest (intérêts, montants) :{" "}
+            <Link href="/dashboard/invest" className="text-blue-600 hover:underline">
+              /dashboard/invest
+            </Link>
+          </p>
+        </div>
+      )}
 
       {/* Quick actions */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6">

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { FrequencyPanel } from "@/components/stats/frequency-panel";
+import { buildFrequencies } from "@/lib/stats/frequencies";
 import {
   DEFAULT_DISCLAIMER,
   REQUIRED_RISK_CATEGORIES,
@@ -40,6 +42,9 @@ export default function DashboardInvestPage() {
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [saving, setSaving] = useState(false);
+  const [freqProjets, setFreqProjets] = useState<{ total: number; rows: ReturnType<typeof buildFrequencies>["rows"] }>({ total: 0, rows: [] });
+  const [freqInterets, setFreqInterets] = useState<{ total: number; rows: ReturnType<typeof buildFrequencies>["rows"] }>({ total: 0, rows: [] });
+  const [freqMontants, setFreqMontants] = useState<{ total: number; rows: ReturnType<typeof buildFrequencies>["rows"] }>({ total: 0, rows: [] });
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -74,6 +79,43 @@ export default function DashboardInvestPage() {
       .order("created_at", { ascending: false })
       .limit(30);
     setInterets((i as Interet[]) || []);
+
+    const plist = (p as Projet[]) || [];
+    const statusOrder = ["BROUILLON", "EN_REVUE", "OUVERT", "COMPLET", "EN_COURS", "CLOTURE", "ANNULE"];
+    const statusCounts = statusOrder.map((s) => ({
+      key: s,
+      label: s,
+      count: plist.filter((x) => x.status === s).length,
+    }));
+    setFreqProjets(buildFrequencies(statusCounts));
+
+    const ilist = (i as Interet[]) || [];
+    const intStatuses = ["INTERET", "CONTACTE", "CONFIRME", "REFUSE", "ANNULE"];
+    const intCounts = intStatuses.map((s) => ({
+      key: s,
+      label: s,
+      count: ilist.filter((x) => x.status === s).length,
+    }));
+    setFreqInterets(buildFrequencies(intCounts));
+
+    // Tranches de montant souhaité (absolue / relative / cumulée sur les intérêts avec montant)
+    const withAmt = ilist.filter((x) => x.montant_souhaite && Number(x.montant_souhaite) > 0);
+    const buckets = [
+      { key: "lt_500k", label: "< 500k", min: 0, max: 500000 },
+      { key: "500k_2m", label: "500k – 2M", min: 500000, max: 2000000 },
+      { key: "2m_10m", label: "2M – 10M", min: 2000000, max: 10000000 },
+      { key: "gt_10m", label: "> 10M", min: 10000000, max: Infinity },
+    ];
+    const bucketCounts = buckets.map((b) => ({
+      key: b.key,
+      label: b.label,
+      count: withAmt.filter((x) => {
+        const m = Number(x.montant_souhaite);
+        return m >= b.min && m < b.max;
+      }).length,
+    }));
+    setFreqMontants(buildFrequencies(bucketCounts));
+
     setLoading(false);
   }
 
@@ -295,6 +337,32 @@ export default function DashboardInvestPage() {
       {ok && (
         <div className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
           {ok}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="space-y-4">
+          <FrequencyPanel
+            title="Fréquences — statuts des projets"
+            subtitle="Absolue (nombre) · Relative (% du total projets) · Cumulée (progression dans l'ordre des statuts)"
+            total={freqProjets.total}
+            rows={freqProjets.rows}
+            accent="blue"
+          />
+          <FrequencyPanel
+            title="Fréquences — intérêts investisseurs"
+            subtitle="Répartition des statuts d'intérêt reçus"
+            total={freqInterets.total}
+            rows={freqInterets.rows}
+            accent="orange"
+          />
+          <FrequencyPanel
+            title="Fréquences — montants d'intérêt (FCFA)"
+            subtitle="Sur les intérêts ayant un montant renseigné"
+            total={freqMontants.total}
+            rows={freqMontants.rows}
+            accent="emerald"
+          />
         </div>
       )}
 
