@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -16,6 +16,17 @@ export default function LoginPage() {
   const [factorId, setFactorId] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const err = searchParams.get("error");
+    if (err === "email_not_verified") {
+      setError("Email non vérifié. Validez votre adresse email avant de vous connecter.");
+    } else if (err === "account_disabled") {
+      setError("Compte désactivé.");
+    } else if (err === "forbidden") {
+      setError("Accès refusé — droits insuffisants.");
+    }
+  }, [searchParams]);
 
   async function handleGoogle() {
     setError("");
@@ -63,19 +74,22 @@ export default function LoginPage() {
       return;
     }
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
-      password,
+    // Login sécurisé : rate-limit + email vérifié côté serveur (pas seulement client)
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
     });
-    if (error) {
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) {
       setLoading(false);
-      setError(error.message === "Invalid login credentials"
-        ? "Email ou mot de passe incorrect."
-        : error.message);
+      setError(payload.error || "Connexion impossible.");
       return;
     }
 
-    // Check if MFA is required
+    // Session posée par le serveur — rafraîchir le client pour MFA éventuelle
+    await supabase.auth.getSession();
+
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal && aal.currentLevel === "aal1" && aal.nextLevel === "aal2") {
       const { data: factors } = await supabase.auth.mfa.listFactors();
@@ -89,10 +103,8 @@ export default function LoginPage() {
     }
 
     setLoading(false);
-    if (data.session) {
-      router.push(redirect);
-      router.refresh();
-    }
+    router.push(redirect);
+    router.refresh();
   }
 
   return (

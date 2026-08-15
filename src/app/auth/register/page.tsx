@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { validatePasswordStrength, isPasswordBreached } from "@/lib/security/password";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -36,11 +37,25 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
     setLoading(true);
+
+    const strength = validatePasswordStrength(password);
+    if (!strength.ok) {
+      setError(strength.reason);
+      setLoading(false);
+      return;
+    }
+    if (await isPasswordBreached(password)) {
+      setError("Ce mot de passe apparaît dans des fuites de données connues. Choisissez-en un autre.");
+      setLoading(false);
+      return;
+    }
+
     const supabase = createClient();
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
       options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
         data: {
           full_name: fullName,
           role: "CLIENT",
@@ -53,11 +68,17 @@ export default function RegisterPage() {
       setError(error.message);
       return;
     }
+    // Ne pas envoyer au dashboard sans email vérifié
+    if (data.user && !data.session) {
+      setSuccess(true); // message UI: vérifier email
+      return;
+    }
+    if (data.session && data.user && !data.user.email_confirmed_at) {
+      await supabase.auth.signOut();
+      setSuccess(true);
+      return;
+    }
     setSuccess(true);
-    setTimeout(() => {
-      router.push("/dashboard");
-      router.refresh();
-    }, 1500);
   }
 
   return (
@@ -81,7 +102,7 @@ export default function RegisterPage() {
             {success ? (
               <div className="text-center py-6">
                 <div className="text-4xl mb-3">✓</div>
-                <p className="text-white font-medium">Compte créé avec succès !</p>
+                <p className="text-white font-medium">Vérifiez votre boîte mail pour activer le compte avec succès !</p>
                 <p className="text-blue-200/70 text-sm mt-1">Redirection...</p>
               </div>
             ) : (
