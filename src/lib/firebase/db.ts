@@ -77,27 +77,9 @@ export async function listPublishedAnnonces() {
 }
 
 export async function seedDemoIfEmpty() {
+  // Ne plus injecter de bien démo — uniquement les données terrain migrées
   const biens = await listCollection("biens", 5);
-  if (biens.length > 0) return { seeded: false, count: biens.length };
-  const demo = {
-    titre: "Villa moderne – Cocody (démo Firebase)",
-    description: "Annonce de démonstration après migration Firebase. Modifiable depuis le dashboard.",
-    prix: 150000000,
-    type: "MAISON",
-    sous_type: "VILLA",
-    transaction: "VENTE",
-    adresse: "Cocody, Abidjan",
-    latitude: 5.348,
-    longitude: -3.986,
-    status: "PUBLIE",
-    agent_id: "system",
-    proprietaire_id: "system",
-    published_at: nowIso(),
-    created_at: nowIso(),
-    updated_at: nowIso(),
-  };
-  await createDocument("biens", demo);
-  return { seeded: true, count: 1 };
+  return { seeded: false, count: biens.length };
 }
 
 export { deleteDocument, setDocument, createDocument, getDocument, listCollection, queryWhere };
