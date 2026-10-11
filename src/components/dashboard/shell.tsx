@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
-import { createClient } from "@/lib/supabase/client";
 import {
   LayoutDashboard, Home, Users, Calendar, MessageSquare,
   UserCog, Wallet, BarChart3, Settings, LogOut, Menu, X,
@@ -109,8 +108,7 @@ export function DashboardShell({
     const reset = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(async () => {
-        const supabase = createClient();
-        await supabase.auth.signOut();
+        await fetch("/api/auth/logout", { method: "POST" });
         try {
           alert("Session expirée pour inactivité (15 min). Reconnectez-vous.");
         } catch { /* */ }
@@ -136,44 +134,8 @@ export function DashboardShell({
       Notification.requestPermission().catch(() => {});
     }
 
-    const supabase = createClient();
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
-      channel = supabase
-        .channel(`notif-${user.id}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "INSERT",
-            schema: "public",
-            table: "notifications",
-            filter: `user_id=eq.${user.id}`,
-          },
-          (payload) => {
-            const n = payload.new as { title?: string; body?: string; link?: string; id?: string };
-            if (Notification.permission === "granted") {
-              try {
-                const notif = new Notification(n.title || "KTP Immobilier", {
-                  body: n.body || "Nouvelle notification",
-                  icon: "/favicon.ico",
-                  tag: n.id || `n-${Date.now()}`,
-                });
-                notif.onclick = () => {
-                  window.focus();
-                  if (n.link) window.location.href = n.link;
-                  notif.close();
-                };
-              } catch {}
-            }
-          }
-        )
-        .subscribe();
-    });
-
-    return () => {
-      if (channel) supabase.removeChannel(channel);
+    /* notifications realtime désactivé (migration Firebase) */
+    return;
     };
   }, []);
 
@@ -183,8 +145,7 @@ export function DashboardShell({
       await fetch("/api/auth/logout", { method: "POST" });
     } catch { /* ignore */ }
     try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
+      await fetch("/api/auth/logout", { method: "POST" });
     } catch { /* Supabase peut être down */ }
     router.push("/auth/login");
     router.refresh();
