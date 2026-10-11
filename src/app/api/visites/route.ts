@@ -1,39 +1,26 @@
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { requireFirebaseUser } from "@/lib/firebase/require-user";
+import { createDocument, listVisites } from "@/lib/firebase/db";
 
-export async function POST(request: Request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Connectez-vous pour demander une visite" }, { status: 401 });
+export async function GET() {
+  const user = await requireFirebaseUser();
+  if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  const rows = await listVisites();
+  return NextResponse.json({ visites: rows });
+}
 
-  const { bien_id, date_souhaitee, notes_client } = await request.json();
-  if (!bien_id) return NextResponse.json({ error: "bien_id requis" }, { status: 400 });
-
-  const { data: visite, error } = await supabase.from("visites").insert({
-    bien_id,
-    client_id: user.id,
+export async function POST(req: NextRequest) {
+  const user = await requireFirebaseUser();
+  if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  const body = await req.json().catch(() => ({}));
+  const row = await createDocument("visites", {
+    bien_id: body.bien_id || null,
+    client_id: user.uid,
+    agent_id: null,
     status: "DEMANDE",
-    date_souhaitee: date_souhaitee || null,
-    notes_client: notes_client || null,
-  }).select("id").single();
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-
-  // Notify all super admins
-  const admin = createAdminClient();
-  const { data: admins } = await admin.from("profiles").select("id").eq("role", "SUPER_ADMIN");
-  if (admins?.length) {
-    await admin.from("notifications").insert(
-      admins.map((a) => ({
-        user_id: a.id,
-        title: "Nouvelle demande de visite",
-        body: "Un client a demandé une visite. Attribuez un agent.",
-        type: "visite",
-        link: "/dashboard/visites",
-      }))
-    );
-  }
-
-  return NextResponse.json({ success: true, id: visite.id });
+    notes_client: body.notes || null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  });
+  return NextResponse.json({ ok: true, visite: row });
 }
