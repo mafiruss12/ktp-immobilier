@@ -48,7 +48,7 @@ export async function getBien(id: string) {
 }
 
 export async function upsertBien(id: string | undefined, data: Record<string, unknown>) {
-  const payload = { ...data, updated_at: nowIso() };
+  const payload: Record<string, unknown> = { ...data, updated_at: nowIso() };
   if (!payload.created_at) payload.created_at = nowIso();
   if (id) {
     await setDocument("biens", id, payload, true);
