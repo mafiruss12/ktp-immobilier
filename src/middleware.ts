@@ -1,105 +1,141 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { firebaseLookupIdToken } from "@/lib/firebase/auth-rest";
+import { isFirebaseAuthEnabled } from "@/lib/firebase/config";
+import {
+  FB_EMAIL_COOKIE,
+  FB_ID_COOKIE,
+  FB_UID_COOKIE,
+  getAdminEmails,
+} from "@/lib/firebase/session";
 
 const ADMIN_PREFIXES = [
   "/dashboard/utilisateurs",
-  "/dashboard/agents",
-  "/dashboard/invest/kyc",
-  "/dashboard/securite",
-  "/dashboard/finances",
-  "/dashboard/activite",
+  "/dashboard/parametres",
   "/api/admin",
-  "/api/agents",
   "/api/backup",
 ];
 
 export async function middleware(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, {
-              ...options,
-              httpOnly: true,
-              secure: process.env.NODE_ENV === "production",
-              sameSite: "lax",
-              path: "/",
-            })
-          );
-        },
-      },
-    }
-  );
-
-  // getUser() valide le JWT côté Auth server (pas seulement lecture cookie locale)
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
+  let response = NextResponse.next({ request });
 
-  if (path.startsWith("/dashboard") && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/auth/login";
-    url.searchParams.set("redirect", path);
-    return NextResponse.redirect(url);
-  }
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
 
-  if (user && path.startsWith("/dashboard")) {
-    // Email non vérifié → logout soft + login
-    const isOAuth = Boolean(user.app_metadata?.provider && user.app_metadata.provider !== "email");
-    if (!user.email_confirmed_at && !isOAuth) {
-      await supabase.auth.signOut();
+  // -------- Firebase session --------
+  if (isFirebaseAuthEnabled()) {
+    const idToken = request.cookies.get(FB_ID_COOKIE)?.value;
+    let user: { uid: string; email: string } | null = null;
+
+    if (idToken) {
+      const looked = await firebaseLookupIdToken(idToken);
+      if (looked.uid && looked.email) {
+        user = { uid: looked.uid, email: looked.email.toLowerCase() };
+      }
+    }
+
+    // Fallback cookies si lookup réseau échoue brièvement
+    if (!user) {
+      const uid = request.cookies.get(FB_UID_COOKIE)?.value;
+      const email = request.cookies.get(FB_EMAIL_COOKIE)?.value;
+      if (uid && email && idToken) {
+        user = { uid, email: email.toLowerCase() };
+      }
+    }
+
+    if (path.startsWith("/dashboard") && !user) {
       const url = request.nextUrl.clone();
       url.pathname = "/auth/login";
-      url.searchParams.set("error", "email_not_verified");
+      url.searchParams.set("redirect", path);
       return NextResponse.redirect(url);
     }
 
-    // Routes admin : rôle depuis la DB uniquement
-    if (ADMIN_PREFIXES.some((p) => path.startsWith(p))) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role, is_active")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (!profile || profile.is_active === false || profile.role !== "SUPER_ADMIN") {
-        const url = request.nextUrl.clone();
-        url.pathname = "/dashboard";
-        url.searchParams.set("error", "forbidden");
-        return NextResponse.redirect(url);
+    if (user && path.startsWith("/dashboard")) {
+      if (ADMIN_PREFIXES.some((p) => path.startsWith(p))) {
+        const admins = getAdminEmails();
+        if (!admins.includes(user.email)) {
+          const url = request.nextUrl.clone();
+          url.pathname = "/dashboard";
+          url.searchParams.set("error", "forbidden");
+          return NextResponse.redirect(url);
+        }
       }
     }
+
+    if (
+      user &&
+      (path.startsWith("/auth/login") || path.startsWith("/auth/register")) &&
+      !path.startsWith("/auth/reset-password")
+    ) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      return NextResponse.redirect(url);
+    }
+
+    return response;
   }
 
-  if (
-    (path.startsWith("/auth/login") || path.startsWith("/auth/register")) &&
-    user &&
-    !path.startsWith("/auth/reset-password")
-  ) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+  // -------- Fallback Supabase (si Firebase off) --------
+  try {
+    const { createServerClient } = await import("@supabase/ssr");
+    let supabaseResponse = NextResponse.next({ request });
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll();
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+            supabaseResponse = NextResponse.next({ request });
+            cookiesToSet.forEach(({ name, value, options }) =>
+              supabaseResponse.cookies.set(name, value, {
+                ...options,
+                httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
+                sameSite: "lax",
+                path: "/",
+              })
+            );
+          },
+        },
+      }
+    );
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (path.startsWith("/dashboard") && !user) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth/login";
+      url.searchParams.set("redirect", path);
+      return NextResponse.redirect(url);
+    }
+    if (
+      user &&
+      (path.startsWith("/auth/login") || path.startsWith("/auth/register"))
+    ) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      return NextResponse.redirect(url);
+    }
+    return supabaseResponse;
+  } catch {
+    return response;
   }
-
-  // Headers sécurité de base
-  supabaseResponse.headers.set("X-Frame-Options", "DENY");
-  supabaseResponse.headers.set("X-Content-Type-Options", "nosniff");
-  supabaseResponse.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  supabaseResponse.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
-
-  return supabaseResponse;
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/auth/login", "/auth/register", "/api/admin/:path*", "/api/agents/:path*", "/api/backup/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/auth/login",
+    "/auth/register",
+    "/api/admin/:path*",
+    "/api/agents/:path*",
+    "/api/backup/:path*",
+  ],
 };

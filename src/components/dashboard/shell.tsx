@@ -179,8 +179,13 @@ export function DashboardShell({
 
   async function logout() {
     setMenuOpen(false);
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch { /* ignore */ }
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } catch { /* Supabase peut être down */ }
     router.push("/auth/login");
     router.refresh();
   }

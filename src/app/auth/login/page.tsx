@@ -87,19 +87,30 @@ export default function LoginPage() {
       return;
     }
 
-    // Session posée par le serveur — rafraîchir le client pour MFA éventuelle
-    await supabase.auth.getSession();
+    // Firebase : session déjà en cookies httpOnly côté serveur
+    if (payload?.provider === "firebase") {
+      setLoading(false);
+      router.push(redirect);
+      router.refresh();
+      return;
+    }
 
-    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aal && aal.currentLevel === "aal1" && aal.nextLevel === "aal2") {
-      const { data: factors } = await supabase.auth.mfa.listFactors();
-      const totp = factors?.totp?.find((f) => f.status === "verified");
-      if (totp) {
-        setFactorId(totp.id);
-        setNeedsMfa(true);
-        setLoading(false);
-        return;
+    // Supabase legacy : MFA éventuelle
+    try {
+      await supabase.auth.getSession();
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal && aal.currentLevel === "aal1" && aal.nextLevel === "aal2") {
+        const { data: factors } = await supabase.auth.mfa.listFactors();
+        const totp = factors?.totp?.find((f) => f.status === "verified");
+        if (totp) {
+          setFactorId(totp.id);
+          setNeedsMfa(true);
+          setLoading(false);
+          return;
+        }
       }
+    } catch {
+      /* ignore MFA si Supabase down */
     }
 
     setLoading(false);
