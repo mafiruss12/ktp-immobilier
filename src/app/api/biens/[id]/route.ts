@@ -1,0 +1,58 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireFirebaseUser } from "@/lib/firebase/require-user";
+import { getBien, setDocument, deleteDocument } from "@/lib/firebase/db";
+
+export async function GET(
+  _req: NextRequest,
+  ctx: { params: Promise<{ id: string }> }
+) {
+  const user = await requireFirebaseUser();
+  if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  const { id } = await ctx.params;
+  const bien = await getBien(id);
+  if (!bien) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  return NextResponse.json({ bien });
+}
+
+export async function PATCH(
+  req: NextRequest,
+  ctx: { params: Promise<{ id: string }> }
+) {
+  const user = await requireFirebaseUser();
+  if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  const { id } = await ctx.params;
+  const existing = await getBien(id);
+  if (!existing) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  const body = await req.json().catch(() => ({}));
+  const allowed = [
+    "titre", "description", "prix", "type", "sous_type", "transaction",
+    "adresse", "status", "latitude", "longitude", "proprietaire_id",
+  ] as const;
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  for (const k of allowed) {
+    if (k in body) {
+      if (k === "prix") patch[k] = Number(body[k]) || 0;
+      else patch[k] = body[k];
+    }
+  }
+  if (body.status === "PUBLIE" && !existing.published_at) {
+    patch.published_at = new Date().toISOString();
+  }
+  await setDocument("biens", id, patch, true);
+  const bien = await getBien(id);
+  return NextResponse.json({ ok: true, bien });
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  ctx: { params: Promise<{ id: string }> }
+) {
+  const user = await requireFirebaseUser();
+  if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  if (user.role !== "SUPER_ADMIN" && user.role !== "AGENT") {
+    return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  }
+  const { id } = await ctx.params;
+  await deleteDocument("biens", id);
+  return NextResponse.json({ ok: true });
+}

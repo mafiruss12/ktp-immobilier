@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { listBiens, seedDemoIfEmpty } from "@/lib/firebase/db";
+import { listBiens } from "@/lib/firebase/db";
+
+export const dynamic = "force-dynamic";
 
 export default async function BiensPage() {
-  await seedDemoIfEmpty();
   const biens = await listBiens();
 
   return (
@@ -10,7 +11,7 @@ export default async function BiensPage() {
       <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Biens</h1>
-          <p className="text-slate-500 text-sm">Données Firestore (Firebase)</p>
+          <p className="text-slate-500 text-sm">Cliquez sur un bien pour le modifier</p>
         </div>
         <Link
           href="/dashboard/biens/nouveau"
@@ -22,7 +23,7 @@ export default async function BiensPage() {
 
       {biens.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
-          Aucun bien enregistré.
+          Aucun bien. Créez-en un.
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -42,9 +43,7 @@ export default async function BiensPage() {
               <p className="text-blue-600 font-bold mt-3">
                 {typeof b.prix === "number" ? `${Number(b.prix).toLocaleString("fr-FR")} FCFA` : "—"}
               </p>
-              <p className="text-xs text-slate-400 mt-1">
-                {String(b.type || "")} · {String(b.transaction || "")}
-              </p>
+              <p className="text-xs text-blue-600 mt-2 font-medium">Modifier →</p>
             </Link>
           ))}
         </div>
