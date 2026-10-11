@@ -107,3 +107,24 @@ export async function firebaseLookupIdToken(
   if (!u) return { error: "no_user" };
   return { uid: u.localId, email: u.email };
 }
+
+export async function firebaseChangePassword(
+  idToken: string,
+  newPassword: string
+): Promise<{ ok: boolean; error?: string }> {
+  const key = firebaseWebConfig.apiKey;
+  if (!key) return { ok: false, error: "Firebase non configuré." };
+  const res = await fetch(
+    `${ID_TOOLKIT}/accounts:update?key=${encodeURIComponent(key)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken, password: newPassword, returnSecureToken: true }),
+    }
+  );
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return { ok: false, error: String(json?.error?.message || "Changement impossible") };
+  }
+  return { ok: true };
+}

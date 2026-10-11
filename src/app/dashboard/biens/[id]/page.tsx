@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBien, listProprietaires } from "@/lib/firebase/db";
 import { BienEditor } from "@/components/dashboard/bien-editor";
+import { BienPhotos } from "@/components/dashboard/bien-photos";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function BienDetailPage({
           prenoms: p.prenoms as string | undefined,
         }))}
       />
+      <BienPhotos bienId={String(bien.id)} />
     </div>
   );
 }
