@@ -135,8 +135,6 @@ export function DashboardShell({
     }
 
     /* notifications realtime désactivé (migration Firebase) */
-    return;
-    };
   }, []);
 
   async function logout() {
