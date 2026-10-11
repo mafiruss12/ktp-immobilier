@@ -17,7 +17,7 @@ const ADMIN_PREFIXES = [
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  let response = NextResponse.next({ request });
+  const response = NextResponse.next({ request });
 
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-Content-Type-Options", "nosniff");
