@@ -22,6 +22,8 @@ export function BienEditor({
     adresse: String(bien.adresse || ""),
     status: String(bien.status || "BROUILLON"),
     proprietaire_id: String(bien.proprietaire_id || ""),
+    latitude: bien.latitude != null ? String(bien.latitude) : "",
+    longitude: bien.longitude != null ? String(bien.longitude) : "",
   });
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -39,6 +41,8 @@ export function BienEditor({
         ...form,
         prix: Number(form.prix) || 0,
         proprietaire_id: form.proprietaire_id || null,
+        latitude: form.latitude === "" ? null : Number(form.latitude),
+        longitude: form.longitude === "" ? null : Number(form.longitude),
       }),
     });
     const json = await res.json();
@@ -102,6 +106,16 @@ export function BienEditor({
           <option value="VENDU">Vendu</option>
           <option value="ARCHIVE">Archivé</option>
         </select>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <label className="block text-sm">
+          <span className="text-slate-500">Latitude</span>
+          <input className="mt-1 w-full border rounded-xl px-3 py-2" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} placeholder="5.49" />
+        </label>
+        <label className="block text-sm">
+          <span className="text-slate-500">Longitude</span>
+          <input className="mt-1 w-full border rounded-xl px-3 py-2" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} placeholder="-4.08" />
+        </label>
       </div>
       <label className="block text-sm">
         <span className="text-slate-500">Propriétaire</span>
