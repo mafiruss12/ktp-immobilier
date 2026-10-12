@@ -16,10 +16,11 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
 
   // Profile fields
-  if (body.full_name !== undefined || body.phone !== undefined) {
+  if (body.full_name !== undefined || body.phone !== undefined || body.two_factor_enabled !== undefined) {
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (body.full_name !== undefined) patch.full_name = String(body.full_name).trim();
     if (body.phone !== undefined) patch.phone = String(body.phone).trim() || null;
+    if (body.two_factor_enabled !== undefined) patch.two_factor_enabled = Boolean(body.two_factor_enabled);
     await setDocument("profiles", user.uid, patch, true);
   }
 

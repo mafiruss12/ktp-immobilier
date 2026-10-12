@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBien } from "@/lib/firebase/db";
+import { getBien, listCollection } from "@/lib/firebase/db";
 import { DemandeVisiteBtn } from "../demande-visite-btn";
 
 export const dynamic = "force-dynamic";
@@ -10,43 +10,48 @@ export default async function AnnonceDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id: rawId } = await params;
-  const id = String(rawId || "").trim();
-  if (!id) notFound();
-
+  const { id } = await params;
   const bien = await getBien(id);
-  if (!bien || String(bien.status) !== "PUBLIE") notFound();
-
-  const prix =
-    typeof bien.prix === "number"
-      ? `${Number(bien.prix).toLocaleString("fr-FR")} FCFA`
-      : "—";
+  if (!bien) notFound();
+  const photos = (await listCollection("photos_biens", 200)).filter(
+    (p) => String(p.bien_id) === id
+  );
 
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="border-b bg-white">
-        <div className="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/annonces" className="text-sm text-blue-600 font-medium">
-            ← Annonces
-          </Link>
-          <Link href="/auth/login" className="text-sm text-slate-600">
-            Connexion
-          </Link>
+        <div className="max-w-4xl mx-auto px-4 py-4">
+          <Link href="/annonces" className="text-sm text-blue-600">← Annonces</Link>
         </div>
       </header>
-      <main className="max-w-3xl mx-auto px-4 py-8">
-        <p className="text-xs uppercase tracking-wide text-slate-500 mb-2">
-          {String(bien.type || "")} · {String(bien.transaction || "")}
-        </p>
-        <h1 className="text-2xl font-bold text-slate-900">{String(bien.titre || "Annonce")}</h1>
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        <h1 className="text-2xl font-bold">{String(bien.titre || "Bien")}</h1>
         <p className="text-slate-500 mt-1">{String(bien.adresse || "")}</p>
-        <p className="text-2xl font-bold text-blue-600 mt-4">{prix}</p>
-        {bien.description ? (
-          <div className="mt-6 rounded-2xl border bg-white p-5 text-slate-700 whitespace-pre-wrap">
-            {String(bien.description)}
+        <p className="text-blue-600 font-bold text-xl mt-2">
+          {typeof bien.prix === "number" ? `${Number(bien.prix).toLocaleString("fr-FR")} FCFA` : "—"}
+        </p>
+
+        {photos.length > 0 ? (
+          <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {photos.map((p) => (
+              <div key={String(p.id)} className="rounded-xl overflow-hidden border aspect-video bg-slate-100">
+                {String(p.type) === "video" ? (
+                  <video src={String(p.url)} controls className="w-full h-full object-cover" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={String(p.url)} alt="" className="w-full h-full object-cover" />
+                )}
+              </div>
+            ))}
           </div>
-        ) : null}
-        <div className="mt-6">
+        ) : (
+          <div className="mt-6 rounded-xl border border-dashed p-10 text-center text-slate-400 text-sm">
+            Aucune photo pour ce bien
+          </div>
+        )}
+
+        <p className="mt-6 text-slate-700 whitespace-pre-wrap">{String(bien.description || "")}</p>
+        <div className="mt-6 max-w-sm">
           <DemandeVisiteBtn bienId={id} />
         </div>
       </main>

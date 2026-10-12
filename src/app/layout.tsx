@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { PwaRegister } from "@/components/pwa-register";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,6 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "KTP Immobilier" },
   title: "KTP Immobilier — Trouver. Visiter. S'installer. | Anyama-Ebimpé, Côte d'Ivoire",
   description:
     "KTP Immobilier : annonces immobilières à Anyama-Ebimpé et en Côte d'Ivoire. Maisons, terrains, appartements à vendre ou à louer. Trouver. Visiter. S'installer.",
@@ -47,6 +50,7 @@ export default function RootLayout({
     <html lang="fr">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background text-foreground`}>
         {children}
+              <PwaRegister />
       </body>
     </html>
   );

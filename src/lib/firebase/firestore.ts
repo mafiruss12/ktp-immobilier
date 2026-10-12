@@ -6,7 +6,7 @@ import jwt from "jsonwebtoken";
 import { firebaseWebConfig } from "./config";
 
 const TOKEN_URI = "https://oauth2.googleapis.com/token";
-const SCOPE = "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/cloud-platform";
+const SCOPE = "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/devstorage.full_control https://www.googleapis.com/auth/cloud-platform";
 
 let cachedToken: { token: string; exp: number } | null = null;
 

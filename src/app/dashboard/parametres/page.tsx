@@ -14,7 +14,7 @@ export default async function ParametresPage() {
   return (
     <div className="max-w-xl">
       <h1 className="text-2xl font-bold text-slate-900 mb-1">Paramètres</h1>
-      <p className="text-slate-500 text-sm mb-6">Profil et sécurité du compte</p>
+      <p className="text-slate-500 text-sm mb-6">Profil, avatar, sécurité</p>
       <ParametresForm
         email={email}
         initial={{
@@ -22,6 +22,8 @@ export default async function ParametresPage() {
           phone: String(profile?.phone || ""),
           role: String(profile?.role || ""),
           agent_code: String(profile?.agent_code || ""),
+          avatar_url: profile?.avatar_url ? String(profile.avatar_url) : "",
+          two_factor_enabled: Boolean(profile?.two_factor_enabled),
         }}
       />
     </div>
