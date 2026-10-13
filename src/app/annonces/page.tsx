@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { listCollection, listPublishedAnnonces } from "@/lib/firebase/db";
+import { AdUnit } from "@/components/ads/ad-unit";
+import { adsConfig } from "@/lib/ads/config";
 
 export const dynamic = "force-dynamic";
 
@@ -27,8 +29,10 @@ export default async function AnnoncesPage() {
       </header>
       <main className="max-w-6xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold mb-6">Annonces</h1>
+        <AdUnit slot={adsConfig.slots.annoncesBanner} className="mb-6" format="horizontal" />
         {biens.length === 0 ? (
           <p className="text-slate-500">Aucune annonce publiée pour le moment.</p>
+          <AdUnit slot={adsConfig.slots.sidebar} className="mt-6" format="rectangle" />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {biens.map((b) => {

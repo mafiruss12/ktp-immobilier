@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBien, listCollection } from "@/lib/firebase/db";
 import { DemandeVisiteBtn } from "../demande-visite-btn";
+import { AdUnit } from "@/components/ads/ad-unit";
+import { adsConfig } from "@/lib/ads/config";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +53,7 @@ export default async function AnnonceDetailPage({
         )}
 
         <p className="mt-6 text-slate-700 whitespace-pre-wrap">{String(bien.description || "")}</p>
+        <AdUnit slot={adsConfig.slots.annonceDetail} className="mt-8" format="rectangle" />
         <div className="mt-6 max-w-sm">
           <DemandeVisiteBtn bienId={id} />
         </div>

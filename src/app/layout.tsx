@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa-register";
+import { AdSenseScript } from "@/components/ads/adsense-script";
+import { AdMobBridge } from "@/components/ads/admob-bridge";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -50,7 +52,9 @@ export default function RootLayout({
     <html lang="fr">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background text-foreground`}>
         {children}
-              <PwaRegister />
+        <AdSenseScript />
+        <AdMobBridge />
+        <PwaRegister />
       </body>
     </html>
   );

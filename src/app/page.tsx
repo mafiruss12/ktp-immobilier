@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AdUnit } from "@/components/ads/ad-unit";
+import { adsConfig } from "@/lib/ads/config";
 
 const SOCIAL = {
   facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL || "",
@@ -76,6 +78,10 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <div className="container-app py-6">
+          <AdUnit slot={adsConfig.slots.homeBanner} format="horizontal" />
+        </div>
 
         <section className="py-16 bg-white">
           <div className="container-app">

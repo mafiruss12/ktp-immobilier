@@ -1,0 +1,2 @@
+# AdMob app-ads.txt (quand l'app Play Store est publiée)
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
