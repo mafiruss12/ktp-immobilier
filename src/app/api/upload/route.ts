@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireFirebaseUser } from "@/lib/firebase/require-user";
 import { uploadToFirebaseStorage } from "@/lib/firebase/storage";
-import { createDocument, setDocument } from "@/lib/firebase/db";
+import { createDocument, setDocument, listCollection } from "@/lib/firebase/db";
 
 export const runtime = "nodejs";
+
+const MAX_PHOTO = 12 * 1024 * 1024; // 12 Mo
+const MAX_VIDEO = 60 * 1024 * 1024; // 60 Mo
 
 export async function POST(req: NextRequest) {
   const user = await requireFirebaseUser();
@@ -14,12 +17,25 @@ export async function POST(req: NextRequest) {
 
   const file = form.get("file");
   const bienId = String(form.get("bien_id") || "").trim();
-  const kind = String(form.get("kind") || "photo"); // photo | video | avatar
+  let kind = String(form.get("kind") || "photo"); // photo | video | avatar
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Fichier manquant" }, { status: 400 });
   }
-  if (file.size > 15 * 1024 * 1024) {
-    return NextResponse.json({ error: "Fichier trop volumineux (max 15 Mo)" }, { status: 400 });
+
+  if (file.type.startsWith("video/")) kind = "video";
+  else if (file.type.startsWith("image/")) kind = kind === "avatar" ? "avatar" : "photo";
+
+  const max = kind === "video" ? MAX_VIDEO : MAX_PHOTO;
+  if (file.size > max) {
+    return NextResponse.json(
+      {
+        error:
+          kind === "video"
+            ? "Vidéo trop volumineuse (max 60 Mo). Compressez-la ou raccourcissez-la."
+            : "Photo trop volumineuse (max 12 Mo).",
+      },
+      { status: 400 }
+    );
   }
 
   const buf = Buffer.from(await file.arrayBuffer());
@@ -37,20 +53,45 @@ export async function POST(req: NextRequest) {
   if ("error" in up) return NextResponse.json({ error: up.error }, { status: 500 });
 
   if (kind === "avatar") {
-    await setDocument("profiles", user.uid, { avatar_url: up.url, updated_at: new Date().toISOString() }, true);
+    await setDocument(
+      "profiles",
+      user.uid,
+      { avatar_url: up.url, updated_at: new Date().toISOString() },
+      true
+    );
     return NextResponse.json({ ok: true, url: up.url, kind: "avatar" });
   }
 
   if (bienId && (kind === "photo" || kind === "video")) {
+    const existing = await listCollection("photos_biens", 200);
+    const forBien = existing.filter((p) => String(p.bien_id) === bienId);
+    const isFirstPhoto =
+      kind === "photo" && !forBien.some((p) => String(p.type || "image") !== "video");
     const row = await createDocument("photos_biens", {
       bien_id: bienId,
       url: up.url,
       type: kind === "video" ? "video" : "image",
-      is_cover: false,
+      is_cover: Boolean(isFirstPhoto),
       created_at: new Date().toISOString(),
       created_by: user.uid,
     });
-    return NextResponse.json({ ok: true, url: up.url, photo: row });
+    if (isFirstPhoto) {
+      await setDocument(
+        "biens",
+        bienId,
+        { cover_url: up.url, updated_at: new Date().toISOString() },
+        true
+      );
+    }
+    if (kind === "video") {
+      await setDocument(
+        "biens",
+        bienId,
+        { video_url: up.url, updated_at: new Date().toISOString() },
+        true
+      );
+    }
+    return NextResponse.json({ ok: true, url: up.url, photo: row, kind });
   }
 
   return NextResponse.json({ ok: true, url: up.url });
