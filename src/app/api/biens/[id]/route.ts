@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireFirebaseUser } from "@/lib/firebase/require-user";
-import { getBien, setDocument, deleteDocument } from "@/lib/firebase/db";
+import { getBien, setDocument, deleteDocument, listCollection } from "@/lib/firebase/db";
+
+const MIN_PHOTOS = 6;
 
 export async function GET(
   _req: NextRequest,
@@ -38,8 +40,21 @@ export async function PATCH(
       else patch[k] = body[k];
     }
   }
-  if (body.status === "PUBLIE" && !existing.published_at) {
-    patch.published_at = new Date().toISOString();
+  if (body.status === "PUBLIE" || patch.status === "PUBLIE") {
+    const media = (await listCollection("photos_biens", 200)).filter((p) => String(p.bien_id) === id);
+    const images = media.filter((p) => String(p.type || "image") !== "video");
+    const videos = media.filter((p) => String(p.type) === "video");
+    if (images.length < MIN_PHOTOS || videos.length < 1) {
+      return NextResponse.json(
+        {
+          error: `Publication refusée : minimum ${MIN_PHOTOS} photos et 1 vidéo requises (actuellement ${images.length} photo(s), ${videos.length} vidéo(s)).`,
+        },
+        { status: 400 }
+      );
+    }
+    if (!existing.published_at) {
+      patch.published_at = new Date().toISOString();
+    }
   }
   const saved = await setDocument("biens", id, patch, true);
   if (!saved) {
