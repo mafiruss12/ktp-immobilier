@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PublicSiteHeader } from "@/components/public-site-header";
 import { listCollection, listPublishedAnnonces } from "@/lib/firebase/db";
 import { AdUnit } from "@/components/ads/ad-unit";
 import { adsConfig } from "@/lib/ads/config";
@@ -34,29 +35,8 @@ export default async function AnnoncesPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header aligné home */}
-      <header className="border-b border-white/10 bg-slate-950/95 backdrop-blur-xl sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex justify-between items-center">
-          <Link href="/" className="flex items-center gap-2.5 hover:opacity-90 transition">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo.svg" alt="KTP" className="h-9 w-9 rounded-xl shadow-lg shadow-orange-500/20" />
-            <div>
-              <span className="font-semibold text-white tracking-tight">KTP Immobilier</span>
-              <p className="text-[10px] text-slate-400 hidden sm:block">Annonces · Côte d&apos;Ivoire</p>
-            </div>
-          </Link>
-          <div className="flex items-center gap-2 text-sm">
-            <Link href="/" className="text-slate-300 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/5 transition hidden sm:inline">
-              Accueil
-            </Link>
-            <Link href="/auth/login" className="text-white px-3 py-2 rounded-xl border border-white/15 hover:bg-white/10 transition font-medium">
-              Connexion
-            </Link>
-            <Link href="/dashboard" className="text-white px-3 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 transition font-medium shadow-md shadow-orange-500/20">
-              Espace pro
-            </Link>
-          </div>
-        </div>
-      </header>
+            <PublicSiteHeader variant="dark" subtitle="Annonces · Côte d&apos;Ivoire" active="annonces" />
+
 
       {/* Hero bandeau */}
       <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 text-white">
