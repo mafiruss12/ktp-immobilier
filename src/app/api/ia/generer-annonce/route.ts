@@ -47,7 +47,7 @@ async function callGemini(prompt: string, imageUrls: string[] = []) {
     "";
   if (!key) return null;
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
   const parts: Record<string, unknown>[] = [{ text: prompt }];
 
   // Analyse d'images via URL (Gemini fetch côté Google si public)
