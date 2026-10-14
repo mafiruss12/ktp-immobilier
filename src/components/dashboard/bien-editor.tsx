@@ -36,6 +36,7 @@ export function BienEditor({
     setErr("");
     const res = await fetch(`/api/biens/${bien.id}`, {
       method: "PATCH",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...form,
@@ -58,7 +59,7 @@ export function BienEditor({
   async function remove() {
     if (!confirm("Supprimer ce bien ?")) return;
     setLoading(true);
-    const res = await fetch(`/api/biens/${bien.id}`, { method: "DELETE" });
+    const res = await fetch(`/api/biens/${bien.id}`, { method: "DELETE", credentials: "include" });
     setLoading(false);
     if (!res.ok) {
       setErr("Suppression impossible");
