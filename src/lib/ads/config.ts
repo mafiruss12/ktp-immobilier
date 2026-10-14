@@ -4,6 +4,9 @@
  * - AdMob   = application Android/iOS (APK)
  *
  * Renseigner les variables d'environnement Vercel / .env.local
+ *
+ * En production : aucun placeholder visible tant qu'AdSense n'est pas configuré.
+ * Pour afficher les cadres de test en local : NEXT_PUBLIC_ADS_PLACEHOLDER=1
  */
 
 export const adsConfig = {
@@ -25,8 +28,11 @@ export const adsConfig = {
     banner: process.env.NEXT_PUBLIC_ADMOB_BANNER_UNIT || "",
     interstitial: process.env.NEXT_PUBLIC_ADMOB_INTERSTITIAL_UNIT || "",
   },
-  /** Afficher un placeholder si les IDs ne sont pas encore configurés */
-  showPlaceholder: process.env.NEXT_PUBLIC_ADS_PLACEHOLDER !== "0",
+  /**
+   * Placeholder visible UNIQUEMENT si NEXT_PUBLIC_ADS_PLACEHOLDER=1
+   * Par défaut : masqué (comportement professionnel en production)
+   */
+  showPlaceholder: process.env.NEXT_PUBLIC_ADS_PLACEHOLDER === "1",
 };
 
 export function isAdSenseConfigured() {
