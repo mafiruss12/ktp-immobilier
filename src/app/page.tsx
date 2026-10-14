@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PublicSiteHeader } from "@/components/public-site-header";
 import { AdUnit } from "@/components/ads/ad-unit";
 import { adsConfig } from "@/lib/ads/config";
 import { PAYS_DEFAUT, VILLES_CI } from "@/lib/locations-ci";
@@ -121,32 +122,8 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      <header className="border-b border-white/10 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-50">
-        <div className="container-app flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 hover:opacity-90 transition">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo.svg" alt="KTP Immobilier" className="h-10 w-10 rounded-xl shadow-lg shadow-orange-500/20" />
-            <div>
-              <span className="font-semibold text-lg text-white tracking-tight">KTP Immobilier</span>
-              <p className="text-[11px] text-slate-400 hidden sm:block">Toute la Côte d&apos;Ivoire</p>
-            </div>
-          </Link>
-          <nav className="flex items-center gap-1.5 sm:gap-2">
-            <Link href="/annonces" className="text-sm font-medium text-slate-300 hover:text-white transition px-2.5 py-1.5 rounded-lg hover:bg-white/5">
-              Annonces
-            </Link>
-            <Link href="/invest" className="text-sm font-medium text-slate-300 hover:text-white transition px-2.5 py-1.5 rounded-lg hover:bg-white/5 hidden sm:inline">
-              Investir
-            </Link>
-            <Link href="/auth/login" className="text-sm font-medium px-3 sm:px-4 py-2 rounded-xl border border-white/15 text-white hover:bg-white/10 transition">
-              Connexion
-            </Link>
-            <Link href="/auth/register" className="text-sm font-medium px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600 transition shadow-lg shadow-orange-500/25">
-              S&apos;inscrire
-            </Link>
-          </nav>
-        </div>
-      </header>
+            <PublicSiteHeader variant="dark" subtitle="Toute la Côte d&apos;Ivoire" active="home" />
+
 
       <main className="flex-1">
         {/* HERO */}
