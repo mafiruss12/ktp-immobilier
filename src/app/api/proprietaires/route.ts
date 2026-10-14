@@ -11,6 +11,9 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const user = await requireFirebaseUser();
   if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  if (!["SUPER_ADMIN", "AGENT"].includes(user.role)) {
+    return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  }
   const body = await req.json().catch(() => ({}));
   const nom = String(body.nom || "").trim();
   const telephone = String(body.telephone || "").trim();
@@ -31,5 +34,8 @@ export async function POST(req: NextRequest) {
     created_at: now,
     updated_at: now,
   });
-  return NextResponse.json({ ok: true, proprietaire: row, id: row?.id });
+  if (!row?.id) {
+    return NextResponse.json({ error: "Écriture Firebase impossible" }, { status: 500 });
+  }
+  return NextResponse.json({ ok: true, proprietaire: row, id: row.id });
 }
