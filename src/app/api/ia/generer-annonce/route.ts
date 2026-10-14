@@ -47,10 +47,12 @@ async function callGemini(prompt: string, imageUrls: string[] = []) {
     "";
   if (!key) return null;
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const preferred = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const models = Array.from(
+    new Set([preferred, "gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-pro"])
+  );
   const parts: Record<string, unknown>[] = [{ text: prompt }];
 
-  // Analyse d'images via URL (Gemini fetch côté Google si public)
   for (const url of imageUrls.slice(0, 6)) {
     try {
       const imgRes = await fetch(url, { signal: AbortSignal.timeout(8000) });
@@ -70,27 +72,35 @@ async function callGemini(prompt: string, imageUrls: string[] = []) {
     }
   }
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
-      }),
+  for (const model of models) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts }],
+            generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
+          }),
+        }
+      );
+      if (!res.ok) {
+        const err = await res.text();
+        console.error("gemini", model, res.status, err.slice(0, 200));
+        continue;
+      }
+      const json = await res.json();
+      const text =
+        json?.candidates?.[0]?.content?.parts
+          ?.map((p: { text?: string }) => p.text || "")
+          .join("") || "";
+      if (text.trim()) return text.trim();
+    } catch (e) {
+      console.error("gemini fetch", model, e);
     }
-  );
-  if (!res.ok) {
-    const err = await res.text();
-    console.error("gemini", res.status, err.slice(0, 300));
-    return null;
   }
-  const json = await res.json();
-  const text =
-    json?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") ||
-    "";
-  return text.trim() || null;
+  return null;
 }
 
 function parseAiJson(text: string) {
