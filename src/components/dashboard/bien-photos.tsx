@@ -1,17 +1,30 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
-type Photo = { id: string; url?: string; type?: string; is_cover?: boolean };
+type Media = { id: string; url?: string; type?: string; is_cover?: boolean };
+
+const MIN_PHOTOS = 6;
 
 export function BienPhotos({ bienId }: { bienId: string }) {
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = useState<Media[]>([]);
   const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState("");
+
+  const imageCount = useMemo(
+    () => photos.filter((p) => String(p.type || "image") !== "video").length,
+    [photos]
+  );
+  const videoCount = useMemo(
+    () => photos.filter((p) => String(p.type) === "video").length,
+    [photos]
+  );
+  const mediaReady = imageCount >= MIN_PHOTOS && videoCount >= 1;
 
   async function load() {
-    const res = await fetch(`/api/biens/${bienId}/photos`);
+    const res = await fetch(`/api/biens/${bienId}/photos`, { credentials: "include" });
     const json = await res.json();
     if (res.ok) setPhotos(json.photos || []);
   }
@@ -26,8 +39,9 @@ export function BienPhotos({ bienId }: { bienId: string }) {
     setErr("");
     const res = await fetch(`/api/biens/${bienId}/photos`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, is_cover: photos.length === 0 }),
+      body: JSON.stringify({ url, is_cover: imageCount === 0, type: "image" }),
     });
     const json = await res.json();
     setLoading(false);
@@ -39,28 +53,47 @@ export function BienPhotos({ bienId }: { bienId: string }) {
     load();
   }
 
-  async function onFile(file: File | null) {
-    if (!file) return;
+  async function uploadFiles(files: FileList | File[]) {
+    const list = Array.from(files);
+    if (!list.length) return;
     setLoading(true);
     setErr("");
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("bien_id", bienId);
-    fd.append("kind", file.type.startsWith("video/") ? "video" : "photo");
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const json = await res.json();
-    setLoading(false);
-    if (!res.ok) {
-      setErr(json.error || "Upload impossible");
-      return;
+    let ok = 0;
+    let fail = 0;
+    for (let i = 0; i < list.length; i++) {
+      const file = list[i];
+      setProgress(`Envoi ${i + 1}/${list.length}…`);
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("bien_id", bienId);
+      fd.append("kind", file.type.startsWith("video/") ? "video" : "photo");
+      try {
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          credentials: "include",
+          body: fd,
+        });
+        if (res.ok) ok++;
+        else {
+          fail++;
+          const j = await res.json().catch(() => ({}));
+          setErr(j.error || "Échec d'un fichier");
+        }
+      } catch {
+        fail++;
+        setErr("Erreur réseau pendant l'upload");
+      }
     }
-    load();
+    setProgress(ok ? `${ok} fichier(s) ajouté(s)${fail ? `, ${fail} échec(s)` : ""}` : "");
+    setLoading(false);
+    await load();
   }
 
   async function remove(photoId: string) {
     if (!confirm("Supprimer ce média ?")) return;
     await fetch(`/api/biens/${bienId}/photos`, {
       method: "DELETE",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ photo_id: photoId }),
     });
@@ -68,56 +101,102 @@ export function BienPhotos({ bienId }: { bienId: string }) {
   }
 
   return (
-    <div className="mt-8 rounded-2xl border bg-white p-5 space-y-3">
-      <h2 className="font-semibold">Photos & vidéos</h2>
-      <p className="text-xs text-slate-500">Prenez une photo, choisissez dans la galerie, ou collez une URL.</p>
-      {err ? <p className="text-sm text-red-600">{err}</p> : null}
+    <div className="mt-8 rounded-2xl border bg-white p-5 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-semibold text-slate-900">Photos & vidéo de l&apos;annonce</h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Obligatoire pour publier : <strong>minimum {MIN_PHOTOS} photos</strong> +{" "}
+            <strong>1 vidéo</strong>.
+          </p>
+        </div>
+        <div
+          className={`text-xs font-semibold px-3 py-1.5 rounded-full ${
+            mediaReady ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"
+          }`}
+        >
+          {imageCount}/{MIN_PHOTOS} photos · {videoCount}/1 vidéo
+          {mediaReady ? " · Prêt" : " · Incomplet"}
+        </div>
+      </div>
 
-      <label className="flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer hover:bg-slate-50">
-        <span className="text-sm font-medium text-blue-600">
-          {loading ? "Envoi…" : "📷 / 🎬 Prendre ou choisir un fichier"}
-        </span>
-        <input
-          type="file"
-          accept="image/*,video/*"
-          capture="environment"
-          className="hidden"
-          disabled={loading}
-          onChange={(e) => onFile(e.target.files?.[0] || null)}
-        />
-      </label>
+      {err ? <p className="text-sm text-red-600 bg-red-50 p-2 rounded-lg">{err}</p> : null}
+      {progress ? <p className="text-xs text-slate-500">{progress}</p> : null}
 
-      <form onSubmit={addUrl} className="flex flex-col sm:flex-row gap-2">
+      <div className="grid sm:grid-cols-2 gap-3">
+        <label className="flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-5 cursor-pointer hover:bg-slate-50">
+          <span className="text-sm font-medium text-blue-600 text-center">
+            {loading ? "Upload…" : "Ajouter plusieurs photos"}
+          </span>
+          <span className="text-[11px] text-slate-400 mt-1">JPG, PNG · max 12 Mo / photo</span>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            disabled={loading}
+            onChange={(e) => e.target.files && uploadFiles(e.target.files)}
+          />
+        </label>
+        <label className="flex flex-col items-center justify-center border-2 border-dashed border-violet-200 rounded-xl p-5 cursor-pointer hover:bg-violet-50/40">
+          <span className="text-sm font-medium text-violet-700 text-center">
+            {loading ? "Upload…" : "Ajouter une vidéo"}
+          </span>
+          <span className="text-[11px] text-slate-400 mt-1">MP4, WebM · max 60 Mo</span>
+          <input
+            type="file"
+            accept="video/*"
+            className="hidden"
+            disabled={loading}
+            onChange={(e) => e.target.files && uploadFiles(e.target.files)}
+          />
+        </label>
+      </div>
+
+      <form onSubmit={addUrl} className="flex gap-2">
         <input
           className="flex-1 border rounded-xl px-3 py-2 text-sm"
-          placeholder="Ou coller une URL…"
+          placeholder="Ou coller une URL d'image"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
         />
-        <button type="submit" disabled={loading || !url} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-sm disabled:opacity-50">
-          Ajouter URL
+        <button
+          type="submit"
+          disabled={loading || !url.trim()}
+          className="rounded-xl bg-slate-900 text-white px-4 py-2 text-sm disabled:opacity-50"
+        >
+          Ajouter
         </button>
       </form>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {photos.map((p) => (
-          <div key={p.id} className="relative rounded-xl overflow-hidden border bg-slate-100 aspect-video">
-            {String(p.type) === "video" ? (
-              <video src={String(p.url)} className="w-full h-full object-cover" controls />
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={String(p.url)} alt="" className="w-full h-full object-cover" />
-            )}
-            <button
-              type="button"
-              onClick={() => remove(p.id)}
-              className="absolute top-1 right-1 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded"
-            >
-              Suppr.
-            </button>
-          </div>
-        ))}
+        {photos.map((p) => {
+          const isVideo = String(p.type) === "video";
+          return (
+            <div key={p.id} className="relative rounded-xl overflow-hidden border bg-slate-50 aspect-video">
+              {isVideo ? (
+                <video src={p.url} className="w-full h-full object-cover" controls muted />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.url} alt="" className="w-full h-full object-cover" />
+              )}
+              <span className="absolute top-1 left-1 text-[10px] bg-black/60 text-white px-1.5 py-0.5 rounded">
+                {isVideo ? "Vidéo" : "Photo"}
+              </span>
+              <button
+                type="button"
+                onClick={() => remove(p.id)}
+                className="absolute top-1 right-1 text-[10px] bg-red-600 text-white px-1.5 py-0.5 rounded"
+              >
+                Suppr.
+              </button>
+            </div>
+          );
+        })}
       </div>
+      {photos.length === 0 ? (
+        <p className="text-center text-sm text-slate-400 py-4">Aucun média pour l&apos;instant.</p>
+      ) : null}
     </div>
   );
 }
