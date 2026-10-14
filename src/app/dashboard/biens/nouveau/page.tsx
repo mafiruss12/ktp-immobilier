@@ -23,6 +23,7 @@ export default function NouveauBienPage() {
     setError("");
     const res = await fetch("/api/biens", {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...form,
