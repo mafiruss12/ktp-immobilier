@@ -29,6 +29,7 @@ export async function POST(
   const row = await createDocument("photos_biens", {
     bien_id: id,
     url,
+    type: body.type === "video" ? "video" : "image",
     is_cover: Boolean(body.is_cover),
     ordre: Number(body.ordre) || 0,
     created_at: new Date().toISOString(),
