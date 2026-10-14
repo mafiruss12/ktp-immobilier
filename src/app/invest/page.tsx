@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PublicSiteHeader } from "@/components/public-site-header";
 import { listCollection } from "@/lib/firebase/db";
 
 export const dynamic = "force-dynamic";
@@ -7,12 +8,8 @@ export default async function InvestPublicPage() {
   const projets = await listCollection("projets_invest", 50);
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="border-b bg-white">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex justify-between">
-          <Link href="/" className="font-bold text-blue-700">KTP Immobilier</Link>
-          <Link href="/auth/login" className="text-sm text-blue-600">Connexion</Link>
-        </div>
-      </header>
+            <PublicSiteHeader variant="dark" subtitle="KTP Invest" active="invest" />
+
       <main className="max-w-5xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold mb-4">KTP Invest</h1>
         {projets.length === 0 ? (
