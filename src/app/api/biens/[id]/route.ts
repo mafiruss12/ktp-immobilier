@@ -20,6 +20,9 @@ export async function PATCH(
 ) {
   const user = await requireFirebaseUser();
   if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  if (!["SUPER_ADMIN", "AGENT"].includes(user.role)) {
+    return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  }
   const { id } = await ctx.params;
   const existing = await getBien(id);
   if (!existing) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
@@ -38,7 +41,13 @@ export async function PATCH(
   if (body.status === "PUBLIE" && !existing.published_at) {
     patch.published_at = new Date().toISOString();
   }
-  await setDocument("biens", id, patch, true);
+  const saved = await setDocument("biens", id, patch, true);
+  if (!saved) {
+    return NextResponse.json(
+      { error: "Modification non enregistrée (Firebase)." },
+      { status: 500 }
+    );
+  }
   const bien = await getBien(id);
   return NextResponse.json({ ok: true, bien });
 }
@@ -53,6 +62,9 @@ export async function DELETE(
     return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
   }
   const { id } = await ctx.params;
-  await deleteDocument("biens", id);
+  const ok = await deleteDocument("biens", id);
+  if (!ok) {
+    return NextResponse.json({ error: "Suppression impossible" }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }
