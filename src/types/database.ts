@@ -43,6 +43,10 @@ export interface Bien {
   sous_type: PropertySubtype | null
   transaction: TransactionType
   adresse: string
+  pays?: string | null
+  ville?: string | null
+  quartier?: string | null
+  village?: string | null
   latitude: number | null
   longitude: number | null
   status: PropertyStatus
