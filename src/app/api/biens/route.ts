@@ -12,6 +12,9 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const user = await requireFirebaseUser();
   if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  if (!["SUPER_ADMIN", "AGENT"].includes(user.role)) {
+    return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  }
   const body = await req.json().catch(() => ({}));
   const now = new Date().toISOString();
   const row = await createDocument("biens", {
@@ -31,5 +34,11 @@ export async function POST(req: NextRequest) {
     created_at: now,
     updated_at: now,
   });
-  return NextResponse.json({ ok: true, id: row?.id, bien: row });
+  if (!row || !row.id) {
+    return NextResponse.json(
+      { error: "Écriture Firebase impossible. Vérifiez FIREBASE_SERVICE_ACCOUNT_JSON." },
+      { status: 500 }
+    );
+  }
+  return NextResponse.json({ ok: true, id: row.id, bien: row });
 }
