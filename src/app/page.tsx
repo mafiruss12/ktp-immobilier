@@ -117,6 +117,8 @@ const FEATURES = [
   },
 ];
 
+export const dynamic = "force-dynamic";
+
 export default function Home() {
   const topCities = VILLES_CI.slice(0, 8).map((v) => v.nom);
 
