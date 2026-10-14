@@ -18,7 +18,7 @@ declare global {
 
 /**
  * Unité AdSense responsive.
- * N'affiche rien dans le dashboard pro — à placer uniquement sur pages publiques.
+ * Sans configuration complète (client ID + slot) → n'affiche RIEN (pas de placeholder).
  */
 export function AdUnit({ slot, format = "auto", className = "", label = "Publicité" }: Props) {
   const pushed = useRef(false);
@@ -33,16 +33,9 @@ export function AdUnit({ slot, format = "auto", className = "", label = "Publici
     }
   }, [slot]);
 
+  // Jamais de message technique visible pour les visiteurs
   if (!isAdSenseConfigured() || !slot) {
-    if (!adsConfig.showPlaceholder) return null;
-    return (
-      <div
-        className={`rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-400 text-xs flex items-center justify-center min-h-[90px] px-3 ${className}`}
-        aria-hidden
-      >
-        Zone pub AdSense — configurez NEXT_PUBLIC_ADSENSE_CLIENT_ID et le slot
-      </div>
-    );
+    return null;
   }
 
   return (
