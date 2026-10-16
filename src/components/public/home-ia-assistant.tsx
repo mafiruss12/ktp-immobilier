@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
 type Result = {
@@ -22,11 +22,12 @@ export function HomeIaAssistant() {
   const [step, setStep] = useState("welcome");
   const [prefs, setPrefs] = useState<Record<string, unknown>>({});
   const [options, setOptions] = useState<string[]>([]);
+  const [filter, setFilter] = useState("");
   const [messages, setMessages] = useState<Msg[]>([
     {
       role: "assistant",
       content:
-        "Bonjour 👋 Je suis l'assistant KTP. Je vous aide à trouver une maison en Côte d'Ivoire. Cliquez sur « Démarrer » pour répondre à quelques questions.",
+        "Bonjour 👋 Je suis l'assistant KTP. Je vous aide à trouver une maison en Côte d'Ivoire (villes, quartiers, villages). Cliquez sur « Démarrer ».",
     },
   ]);
   const [results, setResults] = useState<Result[]>([]);
@@ -35,10 +36,17 @@ export function HomeIaAssistant() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, results, open]);
+  }, [messages, results, open, options]);
+
+  const filteredOptions = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((o) => o.toLowerCase().includes(q));
+  }, [options, filter]);
 
   async function callApi(answer: string, currentStep: string, currentPrefs: Record<string, unknown>) {
     setLoading(true);
+    setFilter("");
     try {
       const res = await fetch("/api/ia/cherche-maison", {
         method: "POST",
@@ -71,10 +79,11 @@ export function HomeIaAssistant() {
     setResults([]);
     setPrefs({});
     setStep("welcome");
+    setOptions([]);
     setMessages([
       {
         role: "assistant",
-        content: "Parfait. Quelques questions pour affiner votre recherche.",
+        content: "Parfait. Quelques questions pour affiner (ville + quartier inclus).",
       },
     ]);
     void callApi("", "welcome", {});
@@ -101,6 +110,8 @@ export function HomeIaAssistant() {
     void callApi("", "welcome", {});
   }
 
+  const manyOptions = options.length > 12;
+
   return (
     <section className="relative py-10 sm:py-14">
       <div className="max-w-6xl mx-auto px-4">
@@ -114,7 +125,8 @@ export function HomeIaAssistant() {
                 Vous cherchez une maison ?
               </h2>
               <p className="text-sm text-slate-600 mt-1.5">
-                Répondez à 4 questions. L&apos;IA vous propose des biens adaptés avec un accès direct à chaque fiche.
+                Questions guidées : location/achat, type, budget, <strong>ville</strong> puis{" "}
+                <strong>quartier ou village</strong> partout en Côte d&apos;Ivoire — avec liens directs vers les fiches.
               </p>
             </div>
             <button
@@ -128,7 +140,7 @@ export function HomeIaAssistant() {
 
           {open ? (
             <div className="border-t border-orange-100/80 bg-white/80 backdrop-blur-sm">
-              <div className="max-h-[420px] overflow-y-auto px-4 sm:px-6 py-4 space-y-3">
+              <div className="max-h-[520px] overflow-y-auto px-4 sm:px-6 py-4 space-y-3">
                 {messages.map((m, i) => (
                   <div
                     key={i}
@@ -143,23 +155,38 @@ export function HomeIaAssistant() {
                 ))}
 
                 {options.length > 0 && !loading ? (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {options.map((o) => (
-                      <button
-                        key={o}
-                        type="button"
-                        onClick={() => choose(o)}
-                        className="text-sm px-3.5 py-2 rounded-full border border-orange-200 bg-white text-slate-800 hover:bg-orange-50 hover:border-orange-400 transition font-medium"
-                      >
-                        {o}
-                      </button>
-                    ))}
+                  <div className="space-y-2 pt-1">
+                    {manyOptions ? (
+                      <input
+                        className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                        placeholder="Rechercher une ville, un quartier…"
+                        value={filter}
+                        onChange={(e) => setFilter(e.target.value)}
+                      />
+                    ) : null}
+                    <div
+                      className={`flex flex-wrap gap-2 ${
+                        manyOptions ? "max-h-48 overflow-y-auto pr-1" : ""
+                      }`}
+                    >
+                      {filteredOptions.map((o) => (
+                        <button
+                          key={o}
+                          type="button"
+                          onClick={() => choose(o)}
+                          className="text-sm px-3.5 py-2 rounded-full border border-orange-200 bg-white text-slate-800 hover:bg-orange-50 hover:border-orange-400 transition font-medium"
+                        >
+                          {o}
+                        </button>
+                      ))}
+                      {manyOptions && filteredOptions.length === 0 ? (
+                        <p className="text-xs text-slate-400">Aucun résultat pour « {filter} »</p>
+                      ) : null}
+                    </div>
                   </div>
                 ) : null}
 
-                {loading ? (
-                  <p className="text-xs text-slate-400">Recherche en cours…</p>
-                ) : null}
+                {loading ? <p className="text-xs text-slate-400">Recherche en cours…</p> : null}
 
                 {results.length > 0 ? (
                   <div className="space-y-3 pt-2">
