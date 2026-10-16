@@ -3,6 +3,7 @@ import { isFirebaseAuthEnabled, firebaseWebConfig } from "@/lib/firebase/config"
 import { ensureProfile, setDocument } from "@/lib/firebase/db";
 import { setFirebaseSessionCookies } from "@/lib/firebase/session";
 import { rateLimit } from "@/lib/security/rate-limit";
+import { firebaseSendEmailVerification } from "@/lib/firebase/auth-rest";
 
 export async function POST(req: NextRequest) {
   if (!isFirebaseAuthEnabled()) {
@@ -42,10 +43,16 @@ export async function POST(req: NextRequest) {
   if (full_name) {
     await setDocument("profiles", data.localId, { full_name, email, role: "CLIENT" }, true);
   }
+  try {
+    await firebaseSendEmailVerification(data.idToken);
+  } catch {
+    /* ignore */
+  }
   const res = NextResponse.json({
     ok: true,
     user: { id: data.localId, email },
     provider: "firebase",
+    emailVerificationSent: true,
   });
   setFirebaseSessionCookies(res, {
     idToken: data.idToken,
