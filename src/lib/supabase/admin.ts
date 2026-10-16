@@ -1,4 +1,6 @@
-/** Supabase retiré — migration Firebase complète. */
+/**
+ * @deprecated KTP Immobilier utilise Firebase uniquement.
+ */
 export function createAdminClient(): never {
-  throw new Error("Supabase a été retiré. Utilisez Firebase (src/lib/firebase).");
+  throw new Error("Supabase n'est plus utilisé sur KTP Immobilier. Utilisez Firebase.");
 }
