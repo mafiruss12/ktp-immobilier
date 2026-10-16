@@ -16,6 +16,8 @@ export default async function VisitesPage() {
           status: v.status as string | undefined,
           notes_client: v.notes_client as string | undefined,
           date_souhaitee: v.date_souhaitee as string | undefined,
+          client_name: v.client_name as string | undefined,
+          client_phone: v.client_phone as string | undefined,
         }))}
         biens={biens.map((b) => ({ id: String(b.id), titre: b.titre as string | undefined }))}
       />
