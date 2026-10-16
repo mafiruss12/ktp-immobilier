@@ -35,7 +35,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Mot de passe actuel requis." }, { status: 400 });
     }
     const signIn = await firebaseSignInWithPassword(user.email, current);
-    if (signIn.error || !signIn.data) {
+    if ("error" in signIn) {
       return NextResponse.json({ error: "Mot de passe actuel incorrect." }, { status: 400 });
     }
     const ch = await firebaseChangePassword(signIn.data.idToken, next);
