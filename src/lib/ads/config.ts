@@ -3,14 +3,16 @@
  * - AdSense = site web (navigateur)
  * - AdMob   = application Android/iOS (APK)
  *
- * Renseigner les variables d'environnement Vercel / .env.local
- * Sans ca-pub- + slots : aucune zone pub visible (comportement pro).
+ * Client ID fourni par Google AdSense (validation site).
  */
+
+const DEFAULT_ADSENSE_CLIENT = "ca-pub-8982638228327611";
 
 export const adsConfig = {
   /** Ex: ca-pub-1234567890123456 */
-  adsenseClientId: process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "",
-  /** Unités AdSense (slots numériques fournis par la console) */
+  adsenseClientId:
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || DEFAULT_ADSENSE_CLIENT,
+  /** Unités AdSense (slots numériques fournis par la console après validation) */
   slots: {
     homeBanner: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME || "",
     annoncesBanner: process.env.NEXT_PUBLIC_ADSENSE_SLOT_ANNONCES || "",
@@ -29,7 +31,9 @@ export const adsConfig = {
 };
 
 export function isAdSenseConfigured() {
-  return Boolean(adsConfig.adsenseClientId && adsConfig.adsenseClientId.startsWith("ca-pub-"));
+  return Boolean(
+    adsConfig.adsenseClientId && adsConfig.adsenseClientId.startsWith("ca-pub-")
+  );
 }
 
 export function isAdMobConfigured() {
