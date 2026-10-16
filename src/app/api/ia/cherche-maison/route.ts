@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listPublishedAnnonces, listCollection } from "@/lib/firebase/db";
+import { VILLES_CI, listVillesNoms, getVille } from "@/lib/locations-ci";
 
 type Prefs = {
-  transaction?: string; // LOCATION | VENTE
-  type?: string; // MAISON | APPARTEMENT | TERRAIN | STUDIO | VILLA
+  transaction?: string;
+  type?: string;
   budgetMax?: number;
   ville?: string;
   quartier?: string;
-  piecesMin?: number;
+  _typeDone?: boolean;
+  _budgetDone?: boolean;
+  _villeDone?: boolean;
+  _quartierDone?: boolean;
 };
 
 type Step =
@@ -16,38 +20,17 @@ type Step =
   | "type"
   | "budget"
   | "ville"
+  | "quartier"
   | "results";
 
-const QUESTIONS: Record<Exclude<Step, "results" | "welcome">, { text: string; options: string[] }> = {
-  transaction: {
-    text: "Vous souhaitez plutôt :",
-    options: ["Louer", "Acheter"],
-  },
-  type: {
-    text: "Quel type de bien cherchez-vous ?",
-    options: ["Maison", "Appartement", "Studio", "Villa", "Terrain", "Peu importe"],
-  },
-  budget: {
-    text: "Quel est votre budget maximum (FCFA) ?",
-    options: ["100 000", "200 000", "500 000", "1 000 000", "5 000 000", "10 000 000+", "Pas de limite"],
-  },
-  ville: {
-    text: "Dans quelle zone cherchez-vous ?",
-    options: [
-      "Abidjan",
-      "Anyama",
-      "Ebimpé",
-      "Yamoussoukro",
-      "Bouaké",
-      "San-Pédro",
-      "Toute la Côte d'Ivoire",
-    ],
-  },
-};
+const VILLE_OPTIONS = [
+  ...listVillesNoms(),
+  "Toute la Côte d'Ivoire",
+];
 
 function parseBudget(raw: string): number | undefined {
   const t = raw.toLowerCase().replace(/\s/g, "").replace(/\./g, "");
-  if (t.includes("pasdelimit") || t.includes("importe")) return undefined;
+  if (t.includes("pasdelimit") || t.includes("importe") || t.includes("limite")) return undefined;
   if (t.includes("10000000") || t.includes("10m") || t.includes("10+")) return 10_000_000;
   const n = Number(t.replace(/[^\d]/g, ""));
   return Number.isFinite(n) && n > 0 ? n : undefined;
@@ -56,7 +39,7 @@ function parseBudget(raw: string): number | undefined {
 function mapTransaction(raw: string): string | undefined {
   const t = raw.toLowerCase();
   if (t.includes("louer") || t.includes("location") || t.includes("loc")) return "LOCATION";
-  if (t.includes("achet") || t.includes("vente") || t.includes("acheter")) return "VENTE";
+  if (t.includes("achet") || t.includes("vente")) return "VENTE";
   return undefined;
 }
 
@@ -97,20 +80,26 @@ function scoreBien(b: Record<string, unknown>, prefs: Prefs): number {
     else score -= 2;
   }
   if (prefs.quartier) {
-    if (adresse.includes(prefs.quartier.toLowerCase())) score += 3;
+    const q = prefs.quartier.toLowerCase();
+    if (q.includes("toute") || q.includes("importe") || q.includes("ville entière")) score += 1;
+    else if (adresse.includes(q)) score += 4;
   }
   return score;
 }
 
-function nextStep(prefs: Prefs): Step {
-  if (!prefs.transaction) return "transaction";
-  if (!prefs.type && prefs.type !== undefined) return "type";
-  // type optional once answered "Peu importe" we set type key present as empty handled
-  if (prefs.type === undefined && !("type" in prefs)) return "type";
-  if (!("budgetMax" in prefs) && prefs.budgetMax === undefined) {
-    // need flag - use a sentinel: if budget step not done
+function quartierOptions(villeName?: string): string[] {
+  if (!villeName || villeName.toLowerCase().includes("toute")) {
+    return ["Toute la zone", "Peu importe"];
   }
-  return "results";
+  const ville = getVille(villeName);
+  if (!ville) return ["Toute la ville", "Peu importe"];
+  const opts = [
+    "Toute la ville",
+    ...ville.quartiers,
+    ...(ville.villages || []).map((v) => `Village : ${v}`),
+  ];
+  // dedupe keep order
+  return Array.from(new Set(opts));
 }
 
 export async function POST(req: NextRequest) {
@@ -120,54 +109,100 @@ export async function POST(req: NextRequest) {
     const answer = String(body.answer || "").trim();
     const stepIn = String(body.step || "welcome") as Step;
 
-    // Apply answer to prefs
     if (stepIn === "transaction" && answer) {
       prefs.transaction = mapTransaction(answer) || prefs.transaction;
     } else if (stepIn === "type" && answer) {
-      const t = mapType(answer);
-      prefs.type = t; // may be undefined for "Peu importe"
-      (prefs as Record<string, unknown>)._typeDone = true;
+      prefs.type = mapType(answer);
+      prefs._typeDone = true;
     } else if (stepIn === "budget" && answer) {
       prefs.budgetMax = parseBudget(answer);
-      (prefs as Record<string, unknown>)._budgetDone = true;
+      prefs._budgetDone = true;
     } else if (stepIn === "ville" && answer) {
       prefs.ville = answer;
-      (prefs as Record<string, unknown>)._villeDone = true;
+      prefs._villeDone = true;
+    } else if (stepIn === "quartier" && answer) {
+      const a = answer.replace(/^Village\s*:\s*/i, "").trim();
+      prefs.quartier = a;
+      prefs._quartierDone = true;
     }
-
-    const flags = prefs as Prefs & {
-      _typeDone?: boolean;
-      _budgetDone?: boolean;
-      _villeDone?: boolean;
-    };
 
     let step: Step = "transaction";
     if (!prefs.transaction) step = "transaction";
-    else if (!flags._typeDone) step = "type";
-    else if (!flags._budgetDone) step = "budget";
-    else if (!flags._villeDone) step = "ville";
+    else if (!prefs._typeDone) step = "type";
+    else if (!prefs._budgetDone) step = "budget";
+    else if (!prefs._villeDone) step = "ville";
+    else if (!prefs._quartierDone) step = "quartier";
     else step = "results";
 
-    if (step !== "results") {
-      const q = QUESTIONS[step as keyof typeof QUESTIONS];
+    if (step === "transaction") {
       return NextResponse.json({
         ok: true,
         step,
         prefs,
-        question: q.text,
-        options: q.options,
+        question: "Vous souhaitez plutôt :",
+        options: ["Louer", "Acheter"],
         message:
           stepIn === "welcome"
-            ? "Bonjour 👋 Je suis l'assistant KTP. Je vais vous poser quelques questions pour trouver les biens qui vous correspondent."
+            ? "Bonjour 👋 Je suis l'assistant KTP. Je vais vous poser quelques questions (ville, quartier, budget) pour trouver les biens adaptés en Côte d'Ivoire."
             : undefined,
         results: [],
       });
     }
+    if (step === "type") {
+      return NextResponse.json({
+        ok: true,
+        step,
+        prefs,
+        question: "Quel type de bien cherchez-vous ?",
+        options: ["Maison", "Appartement", "Studio", "Villa", "Terrain", "Peu importe"],
+        results: [],
+      });
+    }
+    if (step === "budget") {
+      return NextResponse.json({
+        ok: true,
+        step,
+        prefs,
+        question: "Quel est votre budget maximum (FCFA) ?",
+        options: [
+          "100 000",
+          "200 000",
+          "500 000",
+          "1 000 000",
+          "5 000 000",
+          "10 000 000+",
+          "Pas de limite",
+        ],
+        results: [],
+      });
+    }
+    if (step === "ville") {
+      return NextResponse.json({
+        ok: true,
+        step,
+        prefs,
+        question: `Dans quelle ville / commune ? (${VILLES_CI.length} localités référencées)`,
+        options: VILLE_OPTIONS,
+        results: [],
+      });
+    }
+    if (step === "quartier") {
+      const opts = quartierOptions(prefs.ville);
+      return NextResponse.json({
+        ok: true,
+        step,
+        prefs,
+        question: prefs.ville
+          ? `Quel quartier ou village à ${prefs.ville} ?`
+          : "Quel quartier ou village ?",
+        options: opts,
+        results: [],
+      });
+    }
 
-    // Results
+    // results
     let biens = await listPublishedAnnonces();
     if (!biens.length) {
-      // fallback: all biens with PUBLIE filter already — try listCollection
       const all = await listCollection("biens", 100);
       biens = all.filter((b) => String(b.status) === "PUBLIE");
     }
@@ -176,15 +211,11 @@ export async function POST(req: NextRequest) {
       .map((b) => ({ b, score: scoreBien(b, prefs) }))
       .filter((x) => x.score > 0)
       .sort((a, c) => c.score - a.score)
-      .slice(0, 6);
+      .slice(0, 8);
 
-    // if nothing matches well, still show top published
     const finalList =
-      ranked.length > 0
-        ? ranked
-        : biens.slice(0, 6).map((b) => ({ b, score: 0 }));
+      ranked.length > 0 ? ranked : biens.slice(0, 6).map((b) => ({ b, score: 0 }));
 
-    // cover photos
     const photos = await listCollection("photos_biens", 200);
     const results = finalList.map(({ b, score }) => {
       const id = String(b.id);
@@ -212,6 +243,7 @@ export async function POST(req: NextRequest) {
     if (prefs.type) summaryParts.push(prefs.type.toLowerCase());
     if (prefs.budgetMax) summaryParts.push(`budget ≤ ${prefs.budgetMax.toLocaleString("fr-FR")} FCFA`);
     if (prefs.ville) summaryParts.push(prefs.ville);
+    if (prefs.quartier) summaryParts.push(prefs.quartier);
 
     return NextResponse.json({
       ok: true,
@@ -221,8 +253,8 @@ export async function POST(req: NextRequest) {
       options: [],
       message:
         results.length > 0
-          ? `Voici ${results.length} bien(s) qui correspondent à votre recherche (${summaryParts.join(" · ") || "vos critères"}). Cliquez pour voir la fiche.`
-          : "Aucun bien publié ne correspond exactement. Élargissez les critères ou parcourez toutes les annonces.",
+          ? `Voici ${results.length} bien(s) pour : ${summaryParts.join(" · ") || "vos critères"}. Cliquez pour ouvrir la fiche.`
+          : "Aucun bien publié ne correspond exactement. Élargissez la zone ou le budget, ou parcourez toutes les annonces.",
       results,
     });
   } catch (e) {
