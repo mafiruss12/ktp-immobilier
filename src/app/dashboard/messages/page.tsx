@@ -10,9 +10,11 @@ export default async function MessagesPage() {
   const uid = jar.get(FB_UID_COOKIE)?.value || "";
   return (
     <div>
-      <h1 className="text-2xl font-bold text-slate-900 mb-1">Chat</h1>
-      <p className="text-slate-500 text-sm mb-6">Messages privés et salon général</p>
-      <ChatPanel me={uid} meEmail={email} />
+      <h1 className="text-2xl font-bold text-slate-900 mb-1">Messages</h1>
+      <p className="text-slate-500 text-sm mb-6">
+        Salon général et conversations privées entre utilisateurs de la plateforme.
+      </p>
+      <ChatPanel meUid={uid} meEmail={email} />
     </div>
   );
 }
