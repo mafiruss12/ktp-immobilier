@@ -3,6 +3,7 @@ import { PublicSiteHeader } from "@/components/public-site-header";
 import { AdUnit } from "@/components/ads/ad-unit";
 import { adsConfig } from "@/lib/ads/config";
 import { PAYS_DEFAUT, VILLES_CI } from "@/lib/locations-ci";
+import { HomeIaAssistant } from "@/components/public/home-ia-assistant";
 
 const SOCIAL = {
   facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL || "",
@@ -189,7 +190,9 @@ export default function Home() {
         </section>
 
         {/* 3 PARCOURS */}
-        <section id="parcours" className="relative z-20 -mt-10 sm:-mt-14 pb-6">
+        <HomeIaAssistant />
+
+      <section id="parcours" className="relative z-20 -mt-10 sm:-mt-14 pb-6">
           <div className="container-app">
             <div className="text-center mb-8 sm:mb-10">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600 mb-2">
