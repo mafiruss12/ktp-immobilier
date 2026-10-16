@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Home, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,6 +22,7 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ email, password }),
       });
       const json = await res.json();
@@ -40,10 +41,12 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen relative flex items-center justify-center px-4 py-10 overflow-hidden">
-      {/* Fond animé */}
       <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-orange-950" />
       <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-blue-500/20 blur-3xl animate-pulse" />
-      <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-orange-500/20 blur-3xl animate-pulse" style={{ animationDelay: "1s" }} />
+      <div
+        className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-orange-500/20 blur-3xl animate-pulse"
+        style={{ animationDelay: "1s" }}
+      />
 
       <div className="relative w-full max-w-md">
         <div className="text-center mb-6">
@@ -65,84 +68,71 @@ export default function LoginPage() {
           className="rounded-3xl border border-white/15 bg-white/95 backdrop-blur-md p-7 shadow-2xl space-y-4"
         >
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Connexion</h1>
+            <h1 className="text-xl font-bold text-slate-900">Connexion</h1>
             <p className="text-sm text-slate-500 mt-1">Accédez à votre espace KTP Immobilier</p>
           </div>
 
           {error ? (
-            <div className="text-sm text-red-700 bg-red-50 border border-red-100 p-3 rounded-xl">
-              {error}
-            </div>
+            <p className="text-sm text-red-600 bg-red-50 border border-red-100 p-2.5 rounded-xl">{error}</p>
           ) : null}
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-600">Email</label>
+          <label className="block text-sm">
+            <span className="text-slate-600">E-mail</span>
             <input
               type="email"
               required
               autoComplete="email"
+              className="mt-1 w-full border rounded-xl px-3 py-2.5"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="votre@email.com"
-              className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500"
+              placeholder="vous@email.com"
             />
-          </div>
+          </label>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-600">Mot de passe</label>
-            <div className="relative">
+          <label className="block text-sm">
+            <span className="text-slate-600">Mot de passe</span>
+            <div className="relative mt-1">
               <input
                 type={showPwd ? "text" : "password"}
                 required
                 autoComplete="current-password"
+                className="w-full border rounded-xl px-3 py-2.5 pr-10"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 pr-11 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500"
               />
               <button
                 type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 p-1"
                 onClick={() => setShowPwd((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                aria-label={showPwd ? "Masquer" : "Afficher"}
+                tabIndex={-1}
               >
                 {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+          </label>
+
+          <div className="flex justify-end">
+            <Link href="/auth/reset-password" className="text-sm text-blue-600 hover:underline">
+              Mot de passe oublié ?
+            </Link>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 font-semibold hover:from-blue-500 hover:to-blue-600 disabled:opacity-60 flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25"
+            className="w-full rounded-xl bg-blue-600 text-white py-2.5 font-medium disabled:opacity-60 flex items-center justify-center gap-2"
           >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Connexion…
-              </>
-            ) : (
-              "Se connecter"
-            )}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+            Se connecter
           </button>
 
-          <div className="flex justify-between text-sm pt-1">
+          <p className="text-center text-sm text-slate-500">
+            Pas encore de compte ?{" "}
             <Link href="/auth/register" className="text-blue-600 font-medium hover:underline">
-              Créer un compte
+              S&apos;inscrire
             </Link>
-            <Link href="/auth/forgot-password" className="text-slate-500 hover:text-slate-800">
-              Mot de passe oublié ?
-            </Link>
-          </div>
+          </p>
         </form>
-
-        <div className="mt-5 flex justify-center gap-4 text-sm">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-blue-100/90 hover:text-white">
-            <Home className="w-4 h-4" /> Accueil
-          </Link>
-          <Link href="/annonces" className="text-blue-100/90 hover:text-white">
-            Voir les annonces
-          </Link>
-        </div>
       </div>
     </div>
   );
