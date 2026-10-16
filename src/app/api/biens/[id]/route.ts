@@ -8,11 +8,15 @@ export async function GET(
   _req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const user = await requireFirebaseUser();
-  if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   const { id } = await ctx.params;
   const bien = await getBien(id);
   if (!bien) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+  const user = await requireFirebaseUser();
+  // Public: annonces publiées visibles sans login (fiche + assistant visite)
+  if (String(bien.status) === "PUBLIE") {
+    return NextResponse.json({ bien });
+  }
+  if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   return NextResponse.json({ bien });
 }
 
