@@ -16,13 +16,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Firebase non configuré." }, { status: 503 });
   }
   if (!rateLimit(`login:${email}`, 20, 300_000)) {
-    return NextResponse.json({ error: "Trop de tentatives. Réessayez plus tard.", code: "RATE_LIMITED" }, { status: 429 });
+    return NextResponse.json(
+      { error: "Trop de tentatives. Réessayez plus tard.", code: "RATE_LIMITED" },
+      { status: 429 }
+    );
   }
   const result = await firebaseSignInWithPassword(email, password);
-  if (result.error || !result.data) {
+  if ("error" in result) {
     return NextResponse.json(
-      { error: result.error || "Email ou mot de passe incorrect.", code: result.code || "INVALID_CREDENTIALS" },
-      { status: result.code === "RATE_LIMITED" ? 429 : 401 }
+      { error: result.error || "Email ou mot de passe incorrect.", code: "INVALID_CREDENTIALS" },
+      { status: 401 }
     );
   }
   await ensureProfile(result.data.localId, result.data.email);
