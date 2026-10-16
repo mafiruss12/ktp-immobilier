@@ -18,9 +18,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "KTP Immobilier" },
-  title: "KTP Immobilier — Trouver. Visiter. S'installer. | Anyama-Ebimpé, Côte d'Ivoire",
+  title: "KTP Immobilier — Trouver. Visiter. S'installer. | Côte d'Ivoire",
   description:
-    "KTP Immobilier : annonces immobilières à Anyama-Ebimpé et en Côte d'Ivoire. Maisons, terrains, appartements à vendre ou à louer. Trouver. Visiter. S'installer.",
+    "KTP Immobilier : annonces immobilières en Côte d'Ivoire. Maisons, terrains, appartements à vendre ou à louer. Trouver. Visiter. S'installer.",
   keywords: [
     "immobilier Côte d'Ivoire",
     "Anyama",
@@ -34,13 +34,16 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   openGraph: {
     title: "KTP Immobilier — Trouver. Visiter. S'installer.",
-    description: "Plateforme immobilière Anyama-Ebimpé, Côte d'Ivoire.",
+    description: "Plateforme immobilière nationale — Côte d'Ivoire.",
     url: "https://ktp-immobilier.vercel.app",
     siteName: "KTP Immobilier",
     locale: "fr_FR",
     type: "website",
   },
   alternates: { canonical: "https://ktp-immobilier.vercel.app" },
+  other: {
+    "google-adsense-account": "ca-pub-8982638228327611",
+  },
 };
 
 export default function RootLayout({
@@ -50,6 +53,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr">
+      <head>
+        {/* Code AdSense — validation propriété Google */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8982638228327611"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background text-foreground`}>
         {children}
         <AdSenseScript />
