@@ -5,12 +5,12 @@ import { listCollection } from "@/lib/firebase/db";
 export async function GET() {
   const user = await requireFirebaseUser();
   if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
-  const profiles = await listCollection("profiles", 200);
+  const profiles = await listCollection("profiles", 100);
   const users = profiles.map((p) => ({
     id: String(p.id),
-    full_name: p.full_name,
-    email: p.email,
-    role: p.role,
+    email: p.email ? String(p.email) : undefined,
+    full_name: p.full_name ? String(p.full_name) : undefined,
+    role: p.role ? String(p.role) : undefined,
   }));
-  return NextResponse.json({ users });
+  return NextResponse.json({ users, profiles: users });
 }
