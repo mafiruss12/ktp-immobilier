@@ -9,6 +9,8 @@ type V = {
   status?: string;
   notes_client?: string;
   date_souhaitee?: string;
+  client_name?: string;
+  client_phone?: string;
 };
 type B = { id: string; titre?: string };
 
@@ -171,6 +173,12 @@ export function VisitesManager({ initial, biens }: { initial: V[]; biens: B[] })
               <div>
                 <p className="font-medium text-slate-900">{titre(v.bien_id)}</p>
                 <p className="text-xs text-slate-500">{v.date_souhaitee || "Date non fixée"}</p>
+                {(v.client_name || v.client_phone) ? (
+                  <p className="text-sm text-slate-700 mt-1">
+                    {v.client_name || "Client"}
+                    {v.client_phone ? ` · ${v.client_phone}` : ""}
+                  </p>
+                ) : null}
                 {v.notes_client ? <p className="text-sm text-slate-600 mt-1">{v.notes_client}</p> : null}
               </div>
               <span className="text-xs font-semibold uppercase px-2 py-1 rounded-full bg-slate-100 h-fit">
