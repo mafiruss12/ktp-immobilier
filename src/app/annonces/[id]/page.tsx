@@ -2,8 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBien, listCollection } from "@/lib/firebase/db";
 import { DemandeVisiteBtn } from "../demande-visite-btn";
-import { AdUnit } from "@/components/ads/ad-unit";
-import { adsConfig } from "@/lib/ads/config";
 import { AnnonceGallery } from "@/components/annonces/annonce-gallery";
 import { PublicSiteHeader } from "@/components/public-site-header";
 
@@ -46,6 +44,7 @@ export default async function AnnonceDetailPage({
   }
 
   const tx = String(bien.transaction || "LOCATION").toUpperCase();
+  const isVente = tx.includes("VEN");
   const type = String(bien.type || "MAISON");
   const titre = String(bien.titre || "Bien");
   const adresse = String(bien.adresse || "");
@@ -55,121 +54,135 @@ export default async function AnnonceDetailPage({
   const sdb = bien.salles_de_bain != null ? Number(bien.salles_de_bain) : null;
   const surface = bien.surface != null ? Number(bien.surface) : null;
 
-  const highlights: { label: string; value: string }[] = [];
-  if (pieces) highlights.push({ label: "Pièces", value: String(pieces) });
-  if (chambres) highlights.push({ label: "Chambres", value: String(chambres) });
-  if (sdb) highlights.push({ label: "Salles d'eau", value: String(sdb) });
-  if (surface) highlights.push({ label: "Surface", value: `${surface} m²` });
-  highlights.push({
-    label: "Transaction",
-    value: tx.includes("VEN") ? "Vente" : "Location",
-  });
-  highlights.push({ label: "Type", value: type });
+  const specs = [
+    pieces ? { icon: "🏠", label: "Pièces", value: String(pieces) } : null,
+    chambres ? { icon: "🛏", label: "Chambres", value: String(chambres) } : null,
+    sdb ? { icon: "🚿", label: "Salles d'eau", value: String(sdb) } : null,
+    surface ? { icon: "📐", label: "Surface", value: `${surface} m²` } : null,
+    { icon: isVente ? "🏷" : "📅", label: "Offre", value: isVente ? "Vente" : "Location" },
+    { icon: "🏘", label: "Type", value: type },
+  ].filter(Boolean) as { icon: string; label: string; value: string }[];
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-28 sm:pb-8">
+    <div className="min-h-screen bg-[#f4f6f8] pb-32 lg:pb-10">
       <PublicSiteHeader />
 
-      {/* Breadcrumb */}
-      <div className="bg-white border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/" className="hover:text-orange-600">
-            Accueil
-          </Link>
-          <span>/</span>
-          <Link href="/annonces" className="hover:text-orange-600">
-            Annonces
-          </Link>
-          <span>/</span>
-          <span className="text-slate-800 font-medium truncate max-w-[12rem] sm:max-w-none">
-            {titre}
+      {/* Galerie pleine largeur */}
+      <section className="relative bg-slate-900">
+        <div className="max-w-6xl mx-auto">
+          <div className="px-0 sm:px-4 sm:pt-4">
+            <AnnonceGallery items={media} title={titre} hero />
+          </div>
+        </div>
+        {/* Badges flottants sur mobile */}
+        <div className="absolute top-3 left-3 sm:left-8 flex flex-wrap gap-2 z-10">
+          <span className="text-[11px] font-bold uppercase tracking-wide px-3 py-1.5 rounded-full bg-blue-600 text-white shadow-lg">
+            {isVente ? "À vendre" : "À louer"}
+          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wide px-3 py-1.5 rounded-full bg-white/95 text-slate-800 shadow-lg">
+            {type}
           </span>
         </div>
-      </div>
+        <Link
+          href="/annonces"
+          className="absolute top-3 right-3 sm:right-8 z-10 text-xs font-semibold px-3 py-1.5 rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
+        >
+          ← Annonces
+        </Link>
+      </section>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 sm:py-10">
-        <div className="grid lg:grid-cols-5 gap-8">
-          {/* Colonne principale */}
-          <div className="lg:col-span-3 space-y-6">
-            <AnnonceGallery items={media} title={titre} />
-
-            <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm">
-              <div className="flex flex-wrap gap-2 mb-4">
-                <span className="text-[11px] font-bold uppercase tracking-wide px-3 py-1 rounded-full bg-blue-600 text-white">
-                  {tx.includes("VEN") ? "À vendre" : "À louer"}
-                </span>
-                <span className="text-[11px] font-bold uppercase tracking-wide px-3 py-1 rounded-full bg-slate-100 text-slate-700">
-                  {type}
-                </span>
-                {media.length > 0 ? (
-                  <span className="text-[11px] font-medium px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">
-                    {media.length} média{media.length > 1 ? "s" : ""}
-                  </span>
-                ) : null}
-              </div>
-
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+      <main className="max-w-6xl mx-auto px-4 -mt-6 relative z-10">
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Contenu */}
+          <div className="lg:col-span-2 space-y-5">
+            {/* Carte titre + prix */}
+            <div className="rounded-3xl bg-white shadow-xl shadow-slate-200/80 border border-slate-100 p-5 sm:p-7">
+              <p className="text-sm text-slate-500 flex items-center gap-1.5">
+                <span className="text-orange-500">📍</span>
+                {adresse || "Côte d'Ivoire"}
+              </p>
+              <h1 className="text-2xl sm:text-[1.75rem] font-bold text-slate-900 mt-2 leading-snug">
                 {titre}
               </h1>
-              <p className="mt-2 flex items-start gap-2 text-slate-600">
-                <span className="mt-0.5 text-orange-500" aria-hidden>
-                  📍
-                </span>
-                <span>{adresse || "Localisation à préciser"}</span>
-              </p>
-
-              {highlights.length > 0 ? (
-                <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {highlights.map((h) => (
-                    <div
-                      key={h.label}
-                      className="rounded-2xl bg-slate-50 border border-slate-100 px-4 py-3"
-                    >
-                      <p className="text-[11px] uppercase tracking-wide text-slate-400 font-semibold">
-                        {h.label}
-                      </p>
-                      <p className="text-slate-900 font-semibold mt-0.5">{h.value}</p>
-                    </div>
-                  ))}
+              <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-3xl sm:text-4xl font-extrabold text-orange-600 tracking-tight">
+                    {money(bien.prix)}
+                  </p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    {isVente ? "Prix de vente" : "Loyer mensuel"}
+                  </p>
                 </div>
-              ) : null}
-
-              <div className="mt-8">
-                <h2 className="text-lg font-bold text-slate-900 mb-3">Description</h2>
-                <div className="prose prose-slate max-w-none text-slate-700 leading-relaxed whitespace-pre-wrap text-[15px]">
-                  {desc || "Description à venir."}
+                <div className="hidden sm:block">
+                  <DemandeVisiteBtn bienId={id} compact />
                 </div>
+              </div>
+
+              {/* Specs */}
+              <div className="mt-6 grid grid-cols-3 sm:grid-cols-6 gap-2">
+                {specs.map((s) => (
+                  <div
+                    key={s.label}
+                    className="rounded-2xl bg-slate-50 border border-slate-100 px-2.5 py-3 text-center"
+                  >
+                    <p className="text-lg leading-none">{s.icon}</p>
+                    <p className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold mt-1.5">
+                      {s.label}
+                    </p>
+                    <p className="text-sm font-bold text-slate-800 mt-0.5 truncate">
+                      {s.value}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {adsConfig.adsenseClientId ? (
-              <div className="rounded-2xl overflow-hidden">
-                <AdUnit slot={adsConfig.slots.annonceDetail} format="auto" />
+            {/* Description */}
+            <div className="rounded-3xl bg-white shadow-md border border-slate-100 p-5 sm:p-7">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span className="w-1 h-5 rounded-full bg-orange-500 inline-block" />
+                Description du bien
+              </h2>
+              <div className="mt-4 text-[15px] leading-relaxed text-slate-700 whitespace-pre-wrap">
+                {desc || "Description à venir — contactez l'assistante KTP pour plus de détails."}
               </div>
-            ) : null}
+            </div>
+
+            {/* Pourquoi KTP */}
+            <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-6 sm:p-8">
+              <h3 className="font-bold text-lg">Pourquoi passer par KTP ?</h3>
+              <ul className="mt-4 space-y-3 text-sm text-slate-300">
+                <li className="flex gap-3">
+                  <span className="text-orange-400 font-bold">01</span>
+                  Assistante IA pour organiser la visite en 2 minutes
+                </li>
+                <li className="flex gap-3">
+                  <span className="text-orange-400 font-bold">02</span>
+                  Contact WhatsApp direct avec l&apos;équipe terrain
+                </li>
+                <li className="flex gap-3">
+                  <span className="text-orange-400 font-bold">03</span>
+                  Annonces sur toute la Côte d&apos;Ivoire
+                </li>
+              </ul>
+            </div>
           </div>
 
-          {/* Sidebar sticky */}
-          <aside className="lg:col-span-2">
-            <div className="lg:sticky lg:top-24 space-y-4">
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60">
+          {/* Sidebar desktop */}
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 space-y-4">
+              <div className="rounded-3xl bg-white border border-slate-100 shadow-xl p-6">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Prix
+                  Intéressé par ce bien ?
                 </p>
-                <p className="text-3xl font-bold text-orange-600 mt-1">
-                  {money(bien.prix)}
-                </p>
-                <p className="text-sm text-slate-500 mt-1">
-                  {tx.includes("VEN") ? "Prix de vente" : "Loyer mensuel indicatif"}
-                </p>
-
-                <div className="mt-6 space-y-3">
+                <p className="text-2xl font-bold text-orange-600 mt-2">{money(bien.prix)}</p>
+                <div className="mt-5 space-y-3">
                   <DemandeVisiteBtn bienId={id} />
                   <Link
                     href={`/annonces/${id}/visite-ia`}
                     className="flex items-center justify-center gap-2 w-full rounded-2xl border-2 border-orange-200 bg-orange-50 text-orange-800 font-semibold py-3.5 hover:bg-orange-100 transition text-sm"
                   >
-                    🤖 Parler à l&apos;assistante KTP
+                    🤖 Assistante KTP
                   </Link>
                   <a
                     href={`https://wa.me/2250502012011?text=${encodeURIComponent(
@@ -179,51 +192,42 @@ export default async function AnnonceDetailPage({
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 w-full rounded-2xl bg-[#25D366] text-white font-semibold py-3.5 hover:bg-[#1ebe57] transition text-sm"
                   >
-                    WhatsApp direct
+                    WhatsApp
                   </a>
                 </div>
-
-                <div className="mt-6 pt-5 border-t border-slate-100 space-y-2 text-sm text-slate-600">
-                  <p className="font-medium text-slate-800">Ce que l&apos;assistante peut faire</p>
-                  <ul className="space-y-1.5 text-slate-500">
-                    <li>• Noter votre nom et WhatsApp</li>
-                    <li>• Proposer un créneau de visite</li>
-                    <li>• Enregistrer la demande pour l&apos;équipe KTP</li>
-                  </ul>
-                </div>
-              </div>
-
-              <div className="rounded-3xl bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6">
-                <p className="text-sm font-semibold">KTP Immobilier</p>
-                <p className="text-slate-300 text-sm mt-2 leading-relaxed">
-                  Annonces vérifiées partout en Côte d&apos;Ivoire. Visites organisées
-                  par notre équipe terrain.
-                </p>
-                <Link
-                  href="/annonces"
-                  className="inline-block mt-4 text-sm font-semibold text-orange-300 hover:text-orange-200"
-                >
-                  Voir d&apos;autres biens →
-                </Link>
               </div>
             </div>
           </aside>
         </div>
       </main>
 
-      {/* CTA mobile fixed */}
-      <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden border-t border-slate-200 bg-white/95 backdrop-blur-md p-3 safe-area-pb">
-        <div className="flex items-center gap-3 max-w-lg mx-auto">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-slate-500 truncate">{titre}</p>
-            <p className="font-bold text-orange-600 text-sm">{money(bien.prix)}</p>
+      {/* Barre mobile pro */}
+      <div className="fixed bottom-0 inset-x-0 z-50 lg:hidden">
+        <div className="bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="flex items-center gap-3 max-w-lg mx-auto">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] text-slate-400 truncate">{adresse}</p>
+              <p className="font-bold text-orange-600 text-base leading-tight">
+                {money(bien.prix)}
+              </p>
+            </div>
+            <a
+              href={`https://wa.me/2250502012011?text=${encodeURIComponent(
+                `Bonjour KTP, je suis intéressé(e) par : ${titre}`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 rounded-xl bg-[#25D366] text-white font-semibold px-3.5 py-3 text-xs"
+            >
+              WhatsApp
+            </a>
+            <Link
+              href={`/annonces/${id}/visite-ia`}
+              className="shrink-0 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-semibold px-4 py-3 text-xs shadow-lg shadow-orange-500/30"
+            >
+              Visite IA
+            </Link>
           </div>
-          <Link
-            href={`/annonces/${id}/visite-ia`}
-            className="shrink-0 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-semibold px-4 py-3 text-sm shadow-lg shadow-orange-500/25"
-          >
-            Visite IA
-          </Link>
         </div>
       </div>
     </div>
