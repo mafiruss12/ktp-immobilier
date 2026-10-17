@@ -1,6 +1,6 @@
-import { BackButton } from "@/components/ui/back-button";
 "use client";
 
+import { BackButton } from "@/components/ui/back-button";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { firebaseWebConfig } from "@/lib/firebase/config";
