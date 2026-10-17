@@ -4,6 +4,8 @@ import { AdUnit } from "@/components/ads/ad-unit";
 import { adsConfig } from "@/lib/ads/config";
 import { PAYS_DEFAUT, VILLES_CI } from "@/lib/locations-ci";
 import { HomeIaAssistant } from "@/components/public/home-ia-assistant";
+import { HeroSearchBar } from "@/components/public/hero-search-bar";
+import { FeaturedBiens } from "@/components/public/featured-biens";
 
 const SOCIAL = {
   facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL || "",
@@ -171,6 +173,9 @@ export default function Home() {
               Annonces vérifiées, agents terrain, visites organisées.
             </p>
 
+            <div className="mb-8">
+              <HeroSearchBar />
+            </div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
                 href="/annonces"
@@ -191,6 +196,30 @@ export default function Home() {
 
         {/* 3 PARCOURS */}
         <HomeIaAssistant />
+
+        <FeaturedBiens />
+
+        <section className="bg-slate-900 text-white py-10" data-stats-home>
+          <div className="max-w-6xl mx-auto px-4 grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
+            <div>
+              <p className="text-2xl sm:text-3xl font-bold text-orange-400">CI</p>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">Toute la Côte d&apos;Ivoire</p>
+            </div>
+            <div>
+              <p className="text-2xl sm:text-3xl font-bold text-orange-400">3</p>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">Parcours clairs</p>
+            </div>
+            <div>
+              <p className="text-2xl sm:text-3xl font-bold text-orange-400">IA</p>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">Assistant recherche</p>
+            </div>
+            <div>
+              <p className="text-2xl sm:text-3xl font-bold text-orange-400">24/7</p>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">Demandes de visite</p>
+            </div>
+          </div>
+        </section>
+
 
       <section id="parcours" className="relative z-20 -mt-10 sm:-mt-14 pb-6">
           <div className="container-app">
