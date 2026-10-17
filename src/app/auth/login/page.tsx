@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 "use client";
 
 import { FormEvent, useState } from "react";
@@ -40,7 +41,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center px-4 py-10 overflow-hidden">
+    <div className="relative min-h-screen relative flex items-center justify-center px-4 py-10 overflow-hidden">
+      <div className="absolute top-4 left-4 z-20"><BackButton fallbackHref="/" label="Retour" /></div>
+
       <div className="absolute inset-0 bg-gradient-to-br from-blue-950 via-slate-900 to-orange-950" />
       <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-blue-500/20 blur-3xl animate-pulse" />
       <div
