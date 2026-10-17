@@ -1,16 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Play, X, ImageIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, X, ImageIcon, Camera } from "lucide-react";
 
 type Media = { id: string; url: string; type: string };
 
 export function AnnonceGallery({
   items,
   title,
+  hero = false,
 }: {
   items: Media[];
   title?: string;
+  hero?: boolean;
 }) {
   const media = items.filter((m) => m.url);
   const [index, setIndex] = useState(0);
@@ -18,15 +20,29 @@ export function AnnonceGallery({
 
   if (media.length === 0) {
     return (
-      <div className="relative rounded-3xl overflow-hidden border border-dashed border-slate-200 bg-gradient-to-br from-slate-100 via-slate-50 to-orange-50 aspect-[16/10] flex flex-col items-center justify-center gap-3">
-        <div className="w-16 h-16 rounded-2xl bg-white shadow-sm flex items-center justify-center text-slate-300">
-          <ImageIcon className="w-8 h-8" />
+      <div
+        className={`relative overflow-hidden ${
+          hero
+            ? "rounded-none sm:rounded-3xl aspect-[4/3] sm:aspect-[21/9]"
+            : "rounded-3xl aspect-[16/10]"
+        } bg-gradient-to-br from-slate-800 via-slate-700 to-orange-900/40 flex flex-col items-center justify-center gap-4 text-white`}
+      >
+        <div className="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_30%_20%,#f97316,transparent_50%),radial-gradient(circle_at_70%_80%,#3b82f6,transparent_45%)]" />
+        <div className="relative z-10 flex flex-col items-center gap-3 px-6 text-center">
+          <div className="w-20 h-20 rounded-3xl bg-white/10 backdrop-blur border border-white/20 flex items-center justify-center">
+            <Camera className="w-10 h-10 text-white/90" />
+          </div>
+          <p className="text-lg font-bold">Galerie photo à venir</p>
+          <p className="text-sm text-white/70 max-w-sm">
+            Aucune image n&apos;a encore été ajoutée pour{" "}
+            <span className="text-white font-medium">{title || "ce bien"}</span>.
+            Demandez une visite pour voir le logement en vrai.
+          </p>
+          <div className="flex items-center gap-2 mt-1 text-xs text-white/50">
+            <ImageIcon className="w-4 h-4" />
+            Photos · Vidéo bientôt disponibles
+          </div>
         </div>
-        <p className="text-sm font-medium text-slate-500">Photos à venir</p>
-        <p className="text-xs text-slate-400 max-w-xs text-center px-4">
-          Le propriétaire n&apos;a pas encore ajouté de médias pour{" "}
-          {title || "ce bien"}. Demandez une visite pour plus de détails.
-        </p>
       </div>
     );
   }
@@ -42,8 +58,14 @@ export function AnnonceGallery({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="relative rounded-3xl overflow-hidden bg-slate-900 aspect-[16/10] shadow-lg">
+    <div className="space-y-0">
+      <div
+        className={`relative overflow-hidden bg-slate-900 ${
+          hero
+            ? "rounded-none sm:rounded-3xl aspect-[4/3] sm:aspect-[21/9]"
+            : "rounded-3xl aspect-[16/10]"
+        }`}
+      >
         {isVideo ? (
           <video
             key={current.url}
@@ -81,14 +103,14 @@ export function AnnonceGallery({
             </button>
           </>
         ) : null}
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-xs font-medium text-white bg-black/55 backdrop-blur-sm px-3 py-1.5 rounded-full">
-          {index + 1} / {media.length}
-          {isVideo ? " · Vidéo" : " · Photo"}
+        <div className="absolute bottom-3 right-3 text-xs font-medium text-white bg-black/55 backdrop-blur-sm px-3 py-1.5 rounded-full">
+          {index + 1}/{media.length}
+          {isVideo ? " vidéo" : " photo"}
         </div>
       </div>
 
       {media.length > 1 ? (
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+        <div className="flex gap-2 overflow-x-auto px-3 sm:px-0 py-3">
           {media.map((m, i) => {
             const v = String(m.type) === "video";
             return (
@@ -96,19 +118,19 @@ export function AnnonceGallery({
                 key={m.id}
                 type="button"
                 onClick={() => setIndex(i)}
-                className={`relative shrink-0 w-24 h-18 rounded-xl overflow-hidden border-2 transition ${
+                className={`relative shrink-0 w-20 h-16 rounded-xl overflow-hidden border-2 transition ${
                   i === index
                     ? "border-orange-500 ring-2 ring-orange-200"
-                    : "border-transparent opacity-80 hover:opacity-100"
+                    : "border-white/20 opacity-80"
                 }`}
               >
                 {v ? (
-                  <div className="w-full h-full min-h-[4.5rem] bg-slate-800 flex items-center justify-center text-white">
-                    <Play className="w-5 h-5" />
+                  <div className="w-full h-full bg-slate-800 flex items-center justify-center text-white">
+                    <Play className="w-4 h-4" />
                   </div>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={m.url} alt="" className="w-full h-[4.5rem] object-cover" />
+                  <img src={m.url} alt="" className="w-full h-full object-cover" />
                 )}
               </button>
             );
