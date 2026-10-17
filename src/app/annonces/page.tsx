@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PublicSiteHeader } from "@/components/public-site-header";
+import { BackButton } from "@/components/ui/back-button";
 import { listCollection, listPublishedAnnonces } from "@/lib/firebase/db";
 import { AdUnit } from "@/components/ads/ad-unit";
 import { adsConfig } from "@/lib/ads/config";
@@ -36,6 +37,11 @@ export default async function AnnoncesPage() {
     <div className="min-h-screen bg-slate-50">
       {/* Header aligné home */}
             <PublicSiteHeader variant="dark" subtitle="Annonces · Côte d&apos;Ivoire" active="annonces" />
+      <div className="bg-white border-b border-slate-100">
+        <div className="max-w-6xl mx-auto px-4 py-3">
+          <BackButton fallbackHref="/" label="Retour" />
+        </div>
+      </div>
 
 
       {/* Hero bandeau */}
