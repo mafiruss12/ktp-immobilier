@@ -60,7 +60,7 @@ function extractFromText(text: string): Extracted {
   let name: string | null = null;
   const namePatterns = [
     /je\s+suis\s+([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s\-']{1,30})/i,
-    /(?:je\s+m['']appelle|m['']appelle|mon\s+nom\s+(?:est|:)|nom\s*[:=])\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s\-']{1,30})/i,
+    /(?:je\s+m['']?appelle|m['']?appelle|mon\s+nom\s+(?:est|:)|nom\s*[:=])\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s\-']{1,30})/i,
   ];
   for (const re of namePatterns) {
     const m = text.match(re);
@@ -151,7 +151,7 @@ Règles:
 {"name":"string|null","phone":"string|null","date_souhaitee":"string|null","reply":"message à afficher au client"}`;
 
   try {
-    const models = [GEMINI_MODEL, "gemini-2.0-flash", "gemini-1.5-flash"];
+    const models = [GEMINI_MODEL, "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-latest", "gemini-pro"];
     let data: Record<string, unknown> | null = null;
     for (const model of models) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`;
