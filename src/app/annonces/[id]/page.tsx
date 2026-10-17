@@ -142,9 +142,9 @@ export default async function AnnonceDetailPage({
               </div>
             </div>
 
-            {adsConfig.clientId ? (
+            {adsConfig.adsenseClientId ? (
               <div className="rounded-2xl overflow-hidden">
-                <AdUnit slot={adsConfig.slots.detail} format="auto" />
+                <AdUnit slot={adsConfig.slots.annonceDetail} format="auto" />
               </div>
             ) : null}
           </div>
