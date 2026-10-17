@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getBien, createDocument } from "@/lib/firebase/db";
 
 const WHATSAPP_KTP = process.env.NEXT_PUBLIC_KTP_WHATSAPP || "2250502012011";
-const GEMINI_KEY = process.env.GEMINI_API_KEY || "";
+const GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || "";
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash";
 
 type HistoryMsg = { role: string; content: string };
@@ -153,20 +153,30 @@ Règles:
   try {
     const models = [GEMINI_MODEL, "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-latest", "gemini-pro"];
     let data: Record<string, unknown> | null = null;
+    let lastErr = "";
     for (const model of models) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
-        }),
-      });
-      if (!res.ok) continue;
-      data = (await res.json()) as Record<string, unknown>;
-      break;
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
+          }),
+        });
+        const bodyJson = (await res.json()) as Record<string, unknown>;
+        if (!res.ok) {
+          lastErr = JSON.stringify(bodyJson).slice(0, 200);
+          continue;
+        }
+        data = bodyJson;
+        break;
+      } catch (err) {
+        lastErr = String(err);
+      }
     }
+    if (!data && lastErr) console.error("gemini models failed", lastErr);
     if (!data) return null;
 
     const candidates = data.candidates as Array<{ content?: { parts?: Array<{ text?: string }> } }> | undefined;
