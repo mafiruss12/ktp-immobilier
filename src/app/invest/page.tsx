@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import Link from "next/link";
 import { PublicSiteHeader } from "@/components/public-site-header";
 import { listCollection } from "@/lib/firebase/db";
@@ -9,6 +10,11 @@ export default async function InvestPublicPage() {
   return (
     <div className="min-h-screen bg-slate-50">
             <PublicSiteHeader variant="dark" subtitle="KTP Invest" active="invest" />
+      <div className="bg-white border-b border-slate-100">
+        <div className="max-w-6xl mx-auto px-4 py-3">
+          <BackButton fallbackHref="/" label="Retour" />
+        </div>
+      </div>
 
       <main className="max-w-5xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold mb-4">KTP Invest</h1>
