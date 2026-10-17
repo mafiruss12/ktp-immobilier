@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { BackButton } from "@/components/ui/back-button";
 import { useParams } from "next/navigation";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -168,10 +169,8 @@ Dites-moi ce que vous souhaitez, ou appuyez sur une suggestion.`,
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-        <Link href={`/annonces/${bienId}`} className="text-sm text-blue-600 font-medium">
-          ← Retour
-        </Link>
+      <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+        <BackButton fallbackHref={`/annonces/${bienId}`} label="Retour" />
         <div className="text-center min-w-0">
           <p className="font-semibold text-slate-900 text-sm">Assistante KTP</p>
           <p className="text-[11px] text-emerald-600 font-medium">● Autonome · en ligne</p>
