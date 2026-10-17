@@ -16,10 +16,29 @@ function normalizePhone(raw: string): string | null {
   return null;
 }
 
+const NAME_BLACKLIST = [
+  "assistant", "ktp", "bonjour", "merci", "disponible", "whatsapp", "visite",
+  "indiqu", "organ", "finalis", "manque", "noté", "conseiller",
+];
+
+function isValidName(n: string | null): n is string {
+  if (!n || n.length < 2 || n.length > 40) return false;
+  const low = n.toLowerCase();
+  if (NAME_BLACKLIST.some((b) => low.includes(b))) return false;
+  if (/^l['']/.test(low)) return false;
+  // au moins une lettre
+  if (!/[A-Za-zÀ-ÿ]/.test(n)) return false;
+  return true;
+}
+
 function extractFromText(text: string) {
   const phoneMatch = text.match(/(?:\+?225|0)?[0-9\s.\-]{8,14}/);
   let phone: string | null = null;
-  if (phoneMatch) phone = normalizePhone(phoneMatch[0]);
+  if (phoneMatch) {
+    const p = normalizePhone(phoneMatch[0]);
+    // ignorer numéros trop courts / bruit
+    if (p && p.replace(/\D/g, "").length >= 10) phone = p;
+  }
 
   let name: string | null = null;
   const namePatterns = [
@@ -29,9 +48,13 @@ function extractFromText(text: string) {
   for (const re of namePatterns) {
     const m = text.match(re);
     if (m?.[1]) {
-      name = m[1].replace(/\s+(et|mon|numéro|tel|téléphone|disponible).*/i, "").trim();
-      if (name.length >= 2) break;
-      name = null;
+      const candidate = m[1]
+        .replace(/\s+(et|mon|numéro|tel|téléphone|disponible|whatsapp).*/i, "")
+        .trim();
+      if (isValidName(candidate)) {
+        name = candidate;
+        break;
+      }
     }
   }
 
@@ -124,12 +147,17 @@ export async function POST(req: NextRequest) {
     const bienAdresse = String(bien?.adresse || "");
     const bienLabel = `${bienTitre}${bienAdresse ? " — " + bienAdresse : ""}`;
 
-    // Agréger tout l'historique pour extraction
-    const allText = [...history.map((h) => h.content), message].join("\n");
-    const local = extractFromText(allText);
-    const ai = await geminiExtract(allText, bienLabel);
+    // Uniquement les messages UTILISATEUR (évite "Je suis l'assistant KTP")
+    const userOnly = [
+      ...history.filter((h) => h.role === "user").map((h) => h.content),
+      message,
+    ].join("\n");
+    const allText = userOnly;
+    const local = extractFromText(userOnly);
+    const ai = await geminiExtract(userOnly, bienLabel);
 
-    const name = (ai?.name || local.name || "").trim() || null;
+    const rawName = (ai?.name || local.name || "").trim();
+    const name = isValidName(rawName) ? rawName : local.name && isValidName(local.name) ? local.name : null;
     const phoneRaw = ai?.phone || local.phone;
     const phone = phoneRaw ? normalizePhone(String(phoneRaw)) || String(phoneRaw) : null;
     const dateSouhaitee = (ai?.date_souhaitee || local.dateHint || "").trim() || null;
