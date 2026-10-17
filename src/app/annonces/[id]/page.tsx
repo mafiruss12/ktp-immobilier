@@ -4,6 +4,7 @@ import { getBien, listCollection } from "@/lib/firebase/db";
 import { DemandeVisiteBtn } from "../demande-visite-btn";
 import { AnnonceGallery } from "@/components/annonces/annonce-gallery";
 import { PublicSiteHeader } from "@/components/public-site-header";
+import { BackButton } from "@/components/ui/back-button";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +76,7 @@ export default async function AnnonceDetailPage({
           </div>
         </div>
         {/* Badges flottants sur mobile */}
-        <div className="absolute top-3 left-3 sm:left-8 flex flex-wrap gap-2 z-10">
+        <div className="absolute top-14 left-3 sm:left-8 flex flex-wrap gap-2 z-10">
           <span className="text-[11px] font-bold uppercase tracking-wide px-3 py-1.5 rounded-full bg-blue-600 text-white shadow-lg">
             {isVente ? "À vendre" : "À louer"}
           </span>
@@ -83,12 +84,12 @@ export default async function AnnonceDetailPage({
             {type}
           </span>
         </div>
-        <Link
-          href="/annonces"
-          className="absolute top-3 right-3 sm:right-8 z-10 text-xs font-semibold px-3 py-1.5 rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
-        >
-          ← Annonces
-        </Link>
+        <div className="absolute top-3 left-3 sm:left-8 z-20">
+          <BackButton fallbackHref="/annonces" variant="overlay" label="Retour" />
+        </div>
+        <div className="absolute top-3 right-3 sm:right-8 z-20 flex flex-wrap gap-2 justify-end pointer-events-none">
+          {/* badges already absolute left — keep space */}
+        </div>
       </section>
 
       <main className="max-w-6xl mx-auto px-4 -mt-6 relative z-10">
