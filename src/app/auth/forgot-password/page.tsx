@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 "use client";
 
 import { FormEvent, useState } from "react";
@@ -34,7 +35,9 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+    <div className="relative min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <div className="absolute top-4 left-4 z-20"><BackButton fallbackHref="/auth/login" label="Retour" /></div>
+
       <form onSubmit={onSubmit} className="w-full max-w-md rounded-2xl border bg-white p-6 space-y-4">
         <h1 className="text-xl font-bold">Mot de passe oublié</h1>
         {msg ? <p className="text-sm text-emerald-600">{msg}</p> : null}
