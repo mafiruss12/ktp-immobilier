@@ -57,8 +57,8 @@ export async function initPaystackTransaction(input: PaystackInitInput): Promise
       authorization_url: data.data.authorization_url,
       reference: data.data.reference || reference,
     };
-  } catch (e: any) {
-    return { ok: false, error: e?.message || 'Erreur réseau' };
+  } catch (e: unknown) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Erreur réseau' };
   }
 }
 
@@ -84,7 +84,7 @@ export async function verifyPaystackTransaction(reference: string): Promise<{
       amount_fcfa: typeof tx.amount === 'number' ? Math.round(tx.amount / 100) : undefined,
       raw: tx,
     };
-  } catch (e: any) {
-    return { ok: false, error: e?.message || 'Erreur réseau' };
+  } catch (e: unknown) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Erreur réseau' };
   }
 }
