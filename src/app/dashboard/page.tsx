@@ -229,6 +229,51 @@ export default async function DashboardPage({
         ))}
       </div>
 
+
+      {(role === "CLIENT" || role === "INVESTISSEUR") ? (
+        <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="font-semibold text-slate-900">Annonces à découvrir</h2>
+              <p className="text-xs text-slate-500">
+                Annonces publiques de la plateforme — ce ne sont pas vos biens
+              </p>
+            </div>
+            <Link href="/annonces" className="text-sm text-blue-600 font-medium shrink-0">
+              Tout voir →
+            </Link>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {biens
+              .filter((b) => String(b.status) === "PUBLIE")
+              .slice(0, 6)
+              .map((b) => (
+                <li key={String(b.id)}>
+                  <Link
+                    href={`/annonces/${b.id}`}
+                    className="flex items-center justify-between gap-3 py-3 hover:bg-slate-50 rounded-lg px-1"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-900 truncate">{String(b.titre || "Annonce")}</p>
+                      <p className="text-xs text-slate-500 truncate">
+                        {[b.ville, b.quartier, b.adresse].filter(Boolean).join(" · ") || "Côte d'Ivoire"}
+                        {" · "}
+                        PUBLIÉ
+                      </p>
+                    </div>
+                    <p className="text-sm font-semibold text-blue-600 shrink-0">
+                      {Number(b.prix || 0).toLocaleString("fr-FR")} FCFA
+                    </p>
+                  </Link>
+                </li>
+              ))}
+          </ul>
+          {biens.filter((b) => String(b.status) === "PUBLIE").length === 0 ? (
+            <p className="text-sm text-slate-400 text-center py-4">Aucune annonce publique pour le moment.</p>
+          ) : null}
+        </div>
+      ) : null}
+
       {role === "CLIENT" && stats.visites === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
           <p className="text-slate-700 font-medium">Aucune demande de visite pour l’instant</p>
