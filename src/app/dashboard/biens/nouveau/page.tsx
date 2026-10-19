@@ -153,17 +153,17 @@ export default function NouveauBienPage() {
           </div>
         </div>
         <div>
-          <label className="text-xs font-medium text-slate-600">Statut initial</label>
+          <label className="text-xs font-medium text-slate-600">Statut</label>
           <select
             className={input}
             value={form.status}
             onChange={(e) => set("status", e.target.value)}
           >
             <option value="BROUILLON">Brouillon (je complète plus tard)</option>
-            <option value="EN_ATTENTE">Soumettre pour validation</option>
+            <option value="PUBLIE">Publier dès que les médias sont prêts</option>
           </select>
           <p className="text-xs text-slate-400 mt-1">
-            La mise en ligne publique est validée par KTP (min. 6 photos + 1 vidéo).
+            Pas de validation admin. Pour être visible en ligne : min. 6 photos + 1 vidéo sur la fiche suivante, puis statut « Publié ».
           </p>
         </div>
         <button
