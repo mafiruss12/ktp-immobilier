@@ -62,7 +62,7 @@ export default async function BiensPage() {
         ) : null}
       </div>
       <BiensListClient
-        initialBiens={biens.map((b) => ({
+        initial={biens.map((b) => ({
           id: String(b.id),
           titre: String(b.titre || ""),
           status: String(b.status || ""),
@@ -70,7 +70,6 @@ export default async function BiensPage() {
           transaction: String(b.transaction || ""),
           type: String(b.type || ""),
           adresse: String(b.adresse || ""),
-          ville: b.ville ? String(b.ville) : undefined,
         }))}
       />
     </div>
