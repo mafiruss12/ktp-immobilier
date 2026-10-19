@@ -166,7 +166,6 @@ export function DashboardShell({
     } catch { /* ignore */ }
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-    } catch { /* Supabase peut être down */ }
     router.push("/auth/login");
     router.refresh();
   }
