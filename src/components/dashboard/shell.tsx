@@ -214,7 +214,7 @@ export function DashboardShell({
             className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition"
           >
             <Home className="w-4 h-4" />
-            Accueil public
+            Site public (reste connecté)
           </Link>
           <div className="border-t border-slate-100 mt-1 pt-1">
             <button
