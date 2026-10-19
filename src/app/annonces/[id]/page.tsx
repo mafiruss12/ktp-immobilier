@@ -6,6 +6,7 @@ import { AnnonceGallery } from "@/components/annonces/annonce-gallery";
 import { PublicSiteHeader } from "@/components/public-site-header";
 import { BackButton } from "@/components/ui/back-button";
 import { FavoriteButton } from "@/components/annonces/favorite-button";
+import { ContactAnnonceButton } from "@/components/annonces/contact-annonce-button";
 
 export const dynamic = "force-dynamic";
 
@@ -118,7 +119,13 @@ export default async function AnnonceDetailPage({
                 <div className="hidden sm:block">
                   <div className="flex flex-wrap gap-3 items-center mb-4"><FavoriteButton bienId={String(bien.id)} />
 </div>
-      <DemandeVisiteBtn bienId={id} compact />
+      <ContactAnnonceButton
+                      bienId={id}
+                      ownerId={String((bien as { owner_user_id?: string; created_by?: string }).owner_user_id || (bien as { created_by?: string }).created_by || "")}
+                      agentId={String((bien as { agent_id?: string }).agent_id || "")}
+                      titre={titre}
+                    />
+                  <DemandeVisiteBtn bienId={id} compact />
                 </div>
               </div>
 
@@ -183,7 +190,13 @@ export default async function AnnonceDetailPage({
                 <div className="mt-5 space-y-3">
                   <div className="flex flex-wrap gap-3 items-center mb-4"><FavoriteButton bienId={String(bien.id)} />
 </div>
-      <DemandeVisiteBtn bienId={id} />
+      <ContactAnnonceButton
+                      bienId={id}
+                      ownerId={String((bien as { owner_user_id?: string; created_by?: string }).owner_user_id || (bien as { created_by?: string }).created_by || "")}
+                      agentId={String((bien as { agent_id?: string }).agent_id || "")}
+                      titre={titre}
+                    />
+                  <DemandeVisiteBtn bienId={id} />
                   <Link
                     href={`/annonces/${id}/visite-ia`}
                     className="flex items-center justify-center gap-2 w-full rounded-2xl border-2 border-orange-200 bg-orange-50 text-orange-800 font-semibold py-3.5 hover:bg-orange-100 transition text-sm"
