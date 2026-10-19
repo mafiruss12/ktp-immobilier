@@ -22,6 +22,35 @@ export function BienPhotos({ bienId }: { bienId: string }) {
     [photos]
   );
   const mediaReady = imageCount >= MIN_PHOTOS && videoCount >= 1;
+  const [publishing, setPublishing] = useState(false);
+  const [publishMsg, setPublishMsg] = useState("");
+
+  async function publishNow() {
+    if (!mediaReady) {
+      setErr(`Il faut au moins ${MIN_PHOTOS} photos et 1 vidéo avant de publier.`);
+      return;
+    }
+    setPublishing(true);
+    setPublishMsg("");
+    setErr("");
+    try {
+      const res = await fetch(`/api/biens/${bienId}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "PUBLIE" }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErr(json.error || "Publication impossible");
+      } else {
+        setPublishMsg("Annonce publiée — visible sur le site public immédiatement (sans validation admin).");
+      }
+    } catch {
+      setErr("Erreur réseau");
+    }
+    setPublishing(false);
+  }
 
   async function load() {
     const res = await fetch(`/api/biens/${bienId}/photos`, { credentials: "include" });
@@ -168,6 +197,23 @@ export function BienPhotos({ bienId }: { bienId: string }) {
           Ajouter
         </button>
       </form>
+
+
+      {publishMsg ? (
+        <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">{publishMsg}</p>
+      ) : null}
+      <button
+        type="button"
+        disabled={!mediaReady || loading || publishing}
+        onClick={() => void publishNow()}
+        className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {publishing
+          ? "Publication…"
+          : mediaReady
+            ? "Publier l’annonce maintenant"
+            : `Publier (encore ${Math.max(0, MIN_PHOTOS - imageCount)} photo(s) et ${Math.max(0, 1 - videoCount)} vidéo)`}
+      </button>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {photos.map((p) => {
