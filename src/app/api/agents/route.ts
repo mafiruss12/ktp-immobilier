@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireFirebaseRole, requireFirebaseUser } from "@/lib/firebase/require-user";
-import { listCollection, setDocument, deleteDocument } from "@/lib/firebase/db";
+import { requireFirebaseRole } from "@/lib/firebase/require-user";
+import { listCollection, setDocument } from "@/lib/firebase/db";
 import { firebaseWebConfig } from "@/lib/firebase/config";
 
 export async function GET() {
