@@ -75,7 +75,7 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
   CLIENT: [
     { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
     { href: "/annonces", label: "Annonces", icon: Home },
-    { href: "/", label: "Assistant IA", icon: Sparkles },
+    { href: "/#assistant", label: "Assistant IA", icon: Sparkles },
     { href: "/dashboard/visites", label: "Mes demandes", icon: Calendar },
     { href: "/dashboard/messages", label: "Chat", icon: MessageSquare },
     { href: "/invest", label: "KTP Invest", icon: TrendingUp },
