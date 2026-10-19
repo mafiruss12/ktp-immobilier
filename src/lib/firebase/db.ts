@@ -108,11 +108,13 @@ export async function listFavorites(userId: string) {
 
 export async function addFavorite(userId: string, bienId: string) {
   const id = `${userId}_${bienId}`;
-  return setDocument("favorites", id, {
-    user_id: userId,
-    bien_id: bienId,
-    created_at: nowIso(),
-  }, false).then(() => getDocument("favorites", id));
+  await setDocument(
+    "favorites",
+    id,
+    { user_id: userId, bien_id: bienId, created_at: nowIso() },
+    false
+  );
+  return getDocument("favorites", id);
 }
 
 export async function removeFavorite(userId: string, bienId: string) {
