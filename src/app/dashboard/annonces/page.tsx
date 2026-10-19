@@ -10,7 +10,10 @@ export default async function AnnoncesValidationPage() {
     <div>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Annonces / Validation</h1>
+          <p className="text-sm text-slate-500 mb-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+        Les propriétaires publient directement leurs annonces (sans validation obligatoire). Cet écran reste disponible pour le suivi admin.
+      </p>
+      <h1 className="text-2xl font-bold text-slate-900">Annonces / Validation</h1>
           <p className="text-slate-500 text-sm">Publier, mettre en brouillon ou archiver</p>
         </div>
         <Link
