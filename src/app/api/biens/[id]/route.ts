@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireFirebaseUser } from "@/lib/firebase/require-user";
-import { getBien, setDocument, deleteDocument, listCollection } from "@/lib/firebase/db";
+import { getBien, setDocument, deleteDocument, listCollection, userOwnsBien } from "@/lib/firebase/db";
 
 const MIN_PHOTOS = 6;
 
@@ -9,16 +9,11 @@ function canManageBien(
   bien: Record<string, unknown>
 ) {
   if (user.role === "SUPER_ADMIN") return true;
-  if (user.role === "AGENT" && (bien.agent_id === user.uid || bien.created_by === user.uid)) {
-    return true;
+  if (user.role === "AGENT") {
+    return String(bien.agent_id || "") === user.uid || userOwnsBien(bien, user.uid, user.email);
   }
   if (user.role === "PROPRIETAIRE") {
-    return (
-      bien.owner_user_id === user.uid ||
-      bien.created_by === user.uid ||
-      bien.proprietaire_id === user.uid ||
-      (user.email && String(bien.owner_email || "").toLowerCase() === user.email)
-    );
+    return userOwnsBien(bien, user.uid, user.email);
   }
   return false;
 }
