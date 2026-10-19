@@ -10,9 +10,7 @@ import {
   MessageSquare,
   Sparkles,
   PlusCircle,
-  Wallet,
   Search,
-  Bell,
 } from "lucide-react";
 import {
   FB_EMAIL_COOKIE,
