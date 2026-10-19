@@ -52,13 +52,33 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
     { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
     { href: "/dashboard/parametres", label: "Paramètres", icon: Settings },
   ],
+  PROPRIETAIRE: [
+    { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
+    { href: "/dashboard/biens", label: "Mes biens", icon: Building2 },
+    { href: "/dashboard/biens/nouveau", label: "Publier un bien", icon: FileText },
+    { href: "/dashboard/visites", label: "Demandes de visite", icon: Calendar },
+    { href: "/dashboard/messages", label: "Chat", icon: MessageSquare },
+    { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
+    { href: "/annonces", label: "Voir le site public", icon: Home },
+    { href: "/dashboard/parametres", label: "Profil", icon: Settings },
+  ],
+  INVESTISSEUR: [
+    { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
+    { href: "/invest", label: "Projets KTP Invest", icon: TrendingUp },
+    { href: "/dashboard/investisseur", label: "Mon portefeuille", icon: Wallet },
+    { href: "/dashboard/invest/kyc", label: "KYC", icon: FileText },
+    { href: "/dashboard/messages", label: "Chat", icon: MessageSquare },
+    { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
+    { href: "/annonces", label: "Annonces", icon: Home },
+    { href: "/dashboard/parametres", label: "Profil", icon: Settings },
+  ],
   CLIENT: [
     { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
-    { href: "/annonces", label: "Annonces", icon: Home },
-    { href: "/invest", label: "KTP Invest", icon: TrendingUp },
-    { href: "/dashboard/investisseur", label: "Mon espace invest.", icon: Wallet },
-    { href: "/dashboard/visites", label: "Mes demandes", icon: Calendar },
+    { href: "/annonces", label: "Parcourir les annonces", icon: Home },
+    { href: "/", label: "IA — Je cherche", icon: Sparkles },
+    { href: "/dashboard/visites", label: "Mes demandes de visite", icon: Calendar },
     { href: "/dashboard/messages", label: "Chat", icon: MessageSquare },
+    { href: "/invest", label: "KTP Invest", icon: TrendingUp },
     { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
     { href: "/dashboard/parametres", label: "Profil", icon: Settings },
   ],
@@ -67,7 +87,9 @@ const navByRole: Record<string, { href: string; label: string; icon: React.Eleme
 const roleLabels: Record<string, string> = {
   SUPER_ADMIN: "Super Admin",
   AGENT: "Agent KTP",
-  CLIENT: "Client",
+  PROPRIETAIRE: "Propriétaire",
+  INVESTISSEUR: "Investisseur",
+  CLIENT: "Chercheur",
 };
 
 export function DashboardShell({
