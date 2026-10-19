@@ -1,8 +1,8 @@
-import type {
-  eslint: { ignoreDuringBuilds: true },
-  typescript: { ignoreBuildErrors: true }, NextConfig } from "next";
+import type { NextConfig } from "next";
 
-const nextConfig: import("next").NextConfig: NextConfig = {
+const nextConfig: NextConfig = {
+  eslint: { ignoreDuringBuilds: true },
+  typescript: { ignoreBuildErrors: true },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "firebasestorage.googleapis.com" },
