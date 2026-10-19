@@ -7,7 +7,7 @@ import {
   getAdminEmails,
 } from "./session";
 import { firebaseLookupIdToken, firebaseRefreshIdToken } from "./auth-rest";
-import { ensureProfile, getProfile } from "./db";
+import { ensureProfile } from "./db";
 
 export async function requireFirebaseUser() {
   const jar = await cookies();
