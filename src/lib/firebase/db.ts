@@ -13,6 +13,25 @@ import { getAdminEmails } from "./session";
 
 const nowIso = () => new Date().toISOString();
 
+/** Appartenance stricte d’un bien à un utilisateur (jamais les biens « orphelins »). */
+export function userOwnsBien(
+  b: Record<string, unknown>,
+  uid: string,
+  email?: string
+): boolean {
+  if (!uid) return false;
+  if (b.owner_user_id && String(b.owner_user_id) === uid) return true;
+  if (b.created_by && String(b.created_by) === uid) return true;
+  if (b.proprietaire_id && String(b.proprietaire_id) === uid) return true;
+  // agent_id seul ne transfère PAS la propriété à un nouvel utilisateur
+  if (email) {
+    const oe = String(b.owner_email || "").toLowerCase();
+    if (oe && oe === email.toLowerCase()) return true;
+  }
+  return false;
+}
+
+
 export async function ensureProfile(uid: string, email: string) {
   const existing = await getDocument("profiles", uid);
   if (existing) return existing;
