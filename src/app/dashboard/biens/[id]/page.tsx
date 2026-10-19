@@ -21,7 +21,7 @@ export default async function BienDetailPage({
 
       {/* Conseil post-création */}
       <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-        Bien enregistré. Ajoutez au moins <strong>6 photos</strong> et <strong>1 vidéo</strong>, puis soumettez pour validation (statut « En attente »).
+        Bien enregistré. Ajoutez au moins <strong>6 photos</strong> et <strong>1 vidéo</strong>, puis passez le statut à <strong>Publié</strong> — publication immédiate, sans validation admin.
       </div>
       <Link href="/dashboard/biens" className="text-sm text-blue-600">← Biens</Link>
       <h1 className="text-2xl font-bold text-slate-900 mt-3 mb-1">Modifier le bien</h1>
