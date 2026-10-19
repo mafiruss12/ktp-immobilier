@@ -74,32 +74,26 @@ export async function PATCH(
     }
   }
 
-  // Propriétaire ne publie pas directement
-  if (user.role === "PROPRIETAIRE" && (body.status === "PUBLIE" || patch.status === "PUBLIE")) {
-    patch.status = "EN_ATTENTE";
-  }
-
+  // Phase 3 : tout rôle autorisé à gérer le bien peut publier (PUBLIE)
+  // Qualité : min photos + 1 vidéo toujours exigés pour PUBLIE
   if (patch.status === "PUBLIE" || body.status === "PUBLIE") {
-    if (user.role === "PROPRIETAIRE") {
-      // already forced EN_ATTENTE
-    } else {
-      const media = (await listCollection("photos_biens", 200)).filter(
-        (p) => String(p.bien_id) === id
+    const media = (await listCollection("photos_biens", 200)).filter(
+      (p) => String(p.bien_id) === id
+    );
+    const images = media.filter((p) => String(p.type || "image") !== "video");
+    const videos = media.filter((p) => String(p.type) === "video");
+    if (images.length < MIN_PHOTOS || videos.length < 1) {
+      return NextResponse.json(
+        {
+          error: `Publication refusée : minimum ${MIN_PHOTOS} photos et 1 vidéo requises (actuellement ${images.length} photo(s), ${videos.length} vidéo(s)). Ajoutez les médias puis republiez.`,
+        },
+        { status: 400 }
       );
-      const images = media.filter((p) => String(p.type || "image") !== "video");
-      const videos = media.filter((p) => String(p.type) === "video");
-      if (images.length < MIN_PHOTOS || videos.length < 1) {
-        return NextResponse.json(
-          {
-            error: `Publication refusée : minimum ${MIN_PHOTOS} photos et 1 vidéo requises (actuellement ${images.length} photo(s), ${videos.length} vidéo(s)).`,
-          },
-          { status: 400 }
-        );
-      }
-      if (!existing.published_at) {
-        patch.published_at = new Date().toISOString();
-      }
     }
+    if (!existing.published_at) {
+      patch.published_at = new Date().toISOString();
+    }
+    patch.status = "PUBLIE";
   }
 
   await setDocument("biens", id, patch, true);
