@@ -24,7 +24,7 @@ export async function getPublicSession(): Promise<PublicSession> {
 
   try {
     const jar = await cookies();
-    let idToken = jar.get(FB_ID_COOKIE)?.value;
+    const idToken = jar.get(FB_ID_COOKIE)?.value;
     const refreshToken = jar.get(FB_REFRESH_COOKIE)?.value;
     let uid = (jar.get(FB_UID_COOKIE)?.value || "").trim();
     let email = (jar.get(FB_EMAIL_COOKIE)?.value || "").trim().toLowerCase();
