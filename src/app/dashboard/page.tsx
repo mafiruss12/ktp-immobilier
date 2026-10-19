@@ -32,12 +32,9 @@ export const revalidate = 0;
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ welcome?: string }> | { welcome?: string };
+  searchParams?: Promise<{ welcome?: string }>;
 }) {
-  const sp =
-    searchParams && typeof (searchParams as Promise<unknown>).then === "function"
-      ? await (searchParams as Promise<{ welcome?: string }>)
-      : (searchParams as { welcome?: string } | undefined);
+  const sp = searchParams ? await searchParams : {};
   const welcome = sp?.welcome === "1";
 
   const jar = await cookies();
