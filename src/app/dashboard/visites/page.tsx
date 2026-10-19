@@ -1,14 +1,47 @@
-import { listBiens, listVisites } from "@/lib/firebase/db";
+import { cookies } from "next/headers";
+import { listBiens, listVisites, ensureProfile } from "@/lib/firebase/db";
 import { VisitesManager } from "@/components/dashboard/visites-manager";
+import {
+  FB_EMAIL_COOKIE,
+  FB_UID_COOKIE,
+  getAdminEmails,
+} from "@/lib/firebase/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function VisitesPage() {
-  const [visites, biens] = await Promise.all([listVisites(), listBiens()]);
+  const jar = await cookies();
+  const uid = jar.get(FB_UID_COOKIE)?.value || "";
+  const email = (jar.get(FB_EMAIL_COOKIE)?.value || "").toLowerCase();
+  const profile = uid && email ? await ensureProfile(uid, email) : null;
+  const role = String(
+    profile?.role || (getAdminEmails().includes(email) ? "SUPER_ADMIN" : "CLIENT")
+  );
+
+  const visites = await listVisites(
+    role === "CLIENT" || role === "INVESTISSEUR"
+      ? { clientId: uid }
+      : role === "AGENT"
+        ? { agentId: uid }
+        : undefined
+  );
+  // Catalogue public pour créer une demande (CLIENT) — pas « mes biens »
+  const biens = (await listBiens()).filter((b) =>
+    role === "SUPER_ADMIN" || role === "AGENT" || role === "PROPRIETAIRE"
+      ? true
+      : String(b.status) === "PUBLIE"
+  );
+
   return (
     <div>
-      <h1 className="text-2xl font-bold text-slate-900 mb-1">Visites</h1>
-      <p className="text-slate-500 text-sm mb-6">Créer et suivre les demandes de visite</p>
+      <h1 className="text-2xl font-bold text-slate-900 mb-1">
+        {role === "CLIENT" || role === "INVESTISSEUR" ? "Mes demandes de visite" : "Visites"}
+      </h1>
+      <p className="text-slate-500 text-sm mb-6">
+        {role === "CLIENT" || role === "INVESTISSEUR"
+          ? "Uniquement vos demandes. Les annonces choisies restent publiques."
+          : "Créer et suivre les demandes de visite"}
+      </p>
       <VisitesManager
         initial={visites.map((v) => ({
           id: String(v.id),
