@@ -3,17 +3,13 @@ import { getPublicSession } from "@/lib/firebase/public-session";
 import { PublicLogoutButton } from "@/components/public-logout-button";
 
 type Props = {
-  /** Variante visuelle */
   variant?: "dark" | "light";
-  /** Sous-titre sous le logo */
   subtitle?: string;
-  /** Lien actif optionnel */
   active?: "home" | "annonces" | "invest";
 };
 
 /**
- * En-tête pages publiques : affiche Connexion/S'inscrire OU Espace pro + Déconnexion
- * selon la session cookie Firebase.
+ * En-tête pages publiques : Connexion/S'inscrire OU état connecté (nom + Mon espace + Déconnexion).
  */
 export async function PublicSiteHeader({
   variant = "dark",
@@ -38,6 +34,25 @@ export async function PublicSiteHeader({
 
   return (
     <header className={bar}>
+      {session ? (
+        <div
+          className={`text-center text-xs sm:text-sm py-1.5 px-3 ${
+            isDark
+              ? "bg-emerald-500/15 text-emerald-200 border-b border-emerald-500/20"
+              : "bg-emerald-50 text-emerald-800 border-b border-emerald-100"
+          }`}
+        >
+          Connecté en tant que <strong>{session.displayName}</strong>
+          {session.email && session.email !== "connecte@ktp.local" ? (
+            <span className="opacity-80"> · {session.email}</span>
+          ) : null}
+          {" · "}
+          <Link href="/dashboard" className="underline font-medium hover:opacity-90">
+            Ouvrir mon espace
+          </Link>
+        </div>
+      ) : null}
+
       <div className="container-app max-w-6xl mx-auto px-4 flex h-16 items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5 hover:opacity-90 transition min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -75,7 +90,7 @@ export async function PublicSiteHeader({
           {session ? (
             <>
               <span
-                className={`hidden md:inline text-xs max-w-[140px] truncate px-2 ${sub}`}
+                className={`hidden md:inline text-xs max-w-[120px] truncate px-2 font-medium ${title}`}
                 title={session.email}
               >
                 {session.displayName}
@@ -84,7 +99,7 @@ export async function PublicSiteHeader({
                 href="/dashboard"
                 className="text-sm font-medium px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600 transition shadow-md shadow-orange-500/20"
               >
-                Espace pro
+                Mon espace
               </Link>
               <PublicLogoutButton
                 className={`text-sm font-medium px-3 py-2 rounded-xl transition ${outline}`}
