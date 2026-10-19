@@ -96,9 +96,70 @@ export async function listPublishedAnnonces() {
 }
 
 export async function seedDemoIfEmpty() {
-  // Ne plus injecter de bien démo — uniquement les données terrain migrées
   const biens = await listCollection("biens", 5);
   return { seeded: false, count: biens.length };
+}
+
+/** Favoris chercheur (collection favorites, id = uid_bienId) */
+export async function listFavorites(userId: string) {
+  const rows = await listCollection("favorites", 200);
+  return rows.filter((r) => String(r.user_id) === userId);
+}
+
+export async function addFavorite(userId: string, bienId: string) {
+  const id = `${userId}_${bienId}`;
+  return setDocument("favorites", id, {
+    user_id: userId,
+    bien_id: bienId,
+    created_at: nowIso(),
+  }, false).then(() => getDocument("favorites", id));
+}
+
+export async function removeFavorite(userId: string, bienId: string) {
+  await deleteDocument("favorites", `${userId}_${bienId}`);
+}
+
+/** Critères de recherche sauvegardés sur le profil */
+export async function getSearchPrefs(uid: string) {
+  const p = await getDocument("profiles", uid);
+  return (p?.search_prefs as Record<string, unknown>) || {};
+}
+
+export async function saveSearchPrefs(uid: string, prefs: Record<string, unknown>) {
+  await setDocument(
+    "profiles",
+    uid,
+    { search_prefs: prefs, updated_at: nowIso() },
+    true
+  );
+  return prefs;
+}
+
+export async function createNotification(data: {
+  user_id: string;
+  title: string;
+  body?: string;
+  type?: string;
+  link?: string;
+  meta?: Record<string, unknown>;
+}) {
+  return createDocument("notifications", {
+    ...data,
+    read: false,
+    created_at: nowIso(),
+  });
+}
+
+/** Visites reçues sur les biens d'un propriétaire */
+export async function listVisitesForOwner(ownerUid: string, ownerEmail?: string) {
+  const biens = await listBiens();
+  const mine = new Set(
+    biens
+      .filter((b) => userOwnsBien(b as Record<string, unknown>, ownerUid, ownerEmail))
+      .map((b) => String(b.id))
+  );
+  const visites = await listCollection("visites", 200);
+  return visites.filter((v) => mine.has(String(v.bien_id || "")));
 }
 
 export { deleteDocument, setDocument, createDocument, getDocument, listCollection, queryWhere };
