@@ -47,9 +47,7 @@ export async function POST(req: NextRequest) {
   }
 
   let status = String(body.status || "BROUILLON");
-  if (user.role === "PROPRIETAIRE" && status === "PUBLIE") {
-    status = "EN_ATTENTE";
-  }
+  // Phase 3 : publication directe autorisée (pas de validation admin obligatoire)
   if (!["BROUILLON", "EN_ATTENTE", "PUBLIE"].includes(status)) {
     status = "BROUILLON";
   }
