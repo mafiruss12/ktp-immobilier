@@ -121,3 +121,41 @@ export async function firebaseSendEmailVerification(
   }
   return { ok: true };
 }
+
+
+/** Renouvelle l'idToken à partir du refreshToken (évite la déconnexion en naviguant). */
+export async function firebaseRefreshIdToken(
+  refreshToken: string
+): Promise<
+  | {
+      idToken: string;
+      refreshToken: string;
+      expiresIn: string;
+      localId?: string;
+    }
+  | { error: string }
+> {
+  const key = firebaseWebConfig.apiKey;
+  if (!key || !refreshToken) return { error: "missing" };
+  const res = await fetch(
+    `https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(key)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+      }).toString(),
+    }
+  );
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return { error: String(json?.error?.message || json?.error || "refresh_failed") };
+  }
+  return {
+    idToken: json.id_token,
+    refreshToken: json.refresh_token || refreshToken,
+    expiresIn: String(json.expires_in || "3600"),
+    localId: json.user_id,
+  };
+}
