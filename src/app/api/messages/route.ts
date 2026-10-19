@@ -38,9 +38,10 @@ export async function POST(req: NextRequest) {
   const content = String(body.content || body.message || "").trim();
   if (!content) return NextResponse.json({ error: "Message vide" }, { status: 400 });
   const recipient_id = body.recipient_id ? String(body.recipient_id) : null;
+  const bien_id = body.bien_id ? String(body.bien_id) : null;
   const conversation_id = recipient_id
-    ? [user.uid, recipient_id].sort().join("_")
-    : String(body.conversation_id || "general");
+    ? [user.uid, recipient_id].sort().join("_") + (bien_id ? `_bien_${bien_id}` : "")
+    : String(body.conversation_id || (bien_id ? `bien_${bien_id}` : "general"));
   const now = new Date().toISOString();
   const row = await createDocument("messages", {
     content,
@@ -49,7 +50,9 @@ export async function POST(req: NextRequest) {
     recipient_id,
     conversation_id,
     created_at: now,
-  });
+  
+    bien_id,
+    });
   // notification pour destinataire
   if (recipient_id) {
     await createDocument("notifications", {
