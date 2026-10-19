@@ -6,7 +6,8 @@ import { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard, Home, Users, Calendar, MessageSquare,
   UserCog, Wallet, BarChart3, Settings, LogOut, Menu, X,
-  Building2, FileText, MoreVertical, User, Sparkles, Bell, MapPin, MessageCircle, History, Share2, TrendingUp
+  Building2, FileText, MoreVertical, User, Sparkles, Bell, MapPin, MessageCircle, History, Share2, TrendingUp,
+  PlusCircle, Search, Heart
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
