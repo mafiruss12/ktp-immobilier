@@ -166,6 +166,7 @@ export function DashboardShell({
     } catch { /* ignore */ }
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+    } catch { /* réseau / API down */ }
     router.push("/auth/login");
     router.refresh();
   }
