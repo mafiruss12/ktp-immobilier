@@ -5,8 +5,32 @@ import { Loader2, ImagePlus, Video, CheckCircle2 } from "lucide-react";
 
 type Media = { id: string; url?: string; type?: string; is_cover?: boolean };
 
-const PHOTO_SLOTS = 12; // cases visuelles pour plusieurs photos
+const PHOTO_SLOTS = 12;
 const VIDEO_SLOTS = 3;
+
+/** Compresse une image navigateur → JPEG dataURL (pour secours sans bucket). */
+async function compressImageFile(file: File, maxEdge = 1600, quality = 0.72): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  let { width, height } = bitmap;
+  const scale = Math.min(1, maxEdge / Math.max(width, height));
+  width = Math.round(width * scale);
+  height = Math.round(height * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas indisponible");
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  // Baisser la qualité jusqu'à ~650 Ko
+  let q = quality;
+  let dataUrl = canvas.toDataURL("image/jpeg", q);
+  while (dataUrl.length > 900_000 && q > 0.4) {
+    q -= 0.08;
+    dataUrl = canvas.toDataURL("image/jpeg", q);
+  }
+  return dataUrl;
+}
 
 export function BienPhotos({ bienId }: { bienId: string }) {
   const [photos, setPhotos] = useState<Media[]>([]);
@@ -41,13 +65,8 @@ export function BienPhotos({ bienId }: { bienId: string }) {
         body: JSON.stringify({ status: "PUBLIE" }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setErr(json.error || "Publication impossible");
-      } else {
-        setPublishMsg(
-          "Annonce publiée — visible sur le site public (médias optionnels)."
-        );
-      }
+      if (!res.ok) setErr(json.error || "Publication impossible");
+      else setPublishMsg("Annonce publiée — visible sur le site public.");
     } catch {
       setErr("Erreur réseau");
     }
@@ -87,6 +106,34 @@ export function BienPhotos({ bienId }: { bienId: string }) {
     await load();
   }
 
+  async function uploadOneImage(file: File, index: number, total: number) {
+    setProgress(`Compression ${index}/${total} : ${file.name}…`);
+    const dataUrl = await compressImageFile(file);
+    setProgress(`Envoi ${index}/${total} : ${file.name}…`);
+    // 1) Essai FormData Storage
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("bien_id", bienId);
+    fd.append("kind", "photo");
+    let res = await fetch("/api/upload", { method: "POST", credentials: "include", body: fd });
+    if (res.ok) return { ok: true as const };
+    const j = await res.json().catch(() => ({}));
+    // 2) Secours JSON compressé
+    if (res.status === 503 || j.code === "STORAGE_MISSING" || String(j.error || "").includes("Bucket")) {
+      setProgress(`Secours ${index}/${total} (sans bucket)…`);
+      res = await fetch("/api/upload", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bien_id: bienId, kind: "photo", data_url: dataUrl }),
+      });
+      if (res.ok) return { ok: true as const, inline: true };
+      const j2 = await res.json().catch(() => ({}));
+      return { ok: false as const, error: j2.error || j.error || "Échec photo" };
+    }
+    return { ok: false as const, error: j.error || "Échec photo" };
+  }
+
   async function uploadFiles(files: FileList | File[]) {
     const list = Array.from(files);
     if (!list.length) return;
@@ -99,25 +146,39 @@ export function BienPhotos({ bienId }: { bienId: string }) {
       const file = list[i];
       names.push(file.name);
       setUploadingNames([...names]);
-      setProgress(`Envoi ${i + 1}/${list.length} : ${file.name} (${(file.size / 1024 / 1024).toFixed(1)} Mo)…`);
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("bien_id", bienId);
-      fd.append("kind", file.type.startsWith("video/") ? "video" : "photo");
       try {
-        const res = await fetch("/api/upload", {
-          method: "POST",
-          credentials: "include",
-          body: fd,
-        });
-        if (res.ok) {
-          ok++;
-          setProgress(`✓ ${file.name} enregistré (${ok}/${list.length})`);
-          await load(); // aperçu immédiat après chaque fichier
+        if (file.type.startsWith("video/")) {
+          setProgress(`Envoi vidéo ${i + 1}/${list.length} : ${file.name}…`);
+          const fd = new FormData();
+          fd.append("file", file);
+          fd.append("bien_id", bienId);
+          fd.append("kind", "video");
+          const res = await fetch("/api/upload", { method: "POST", credentials: "include", body: fd });
+          if (res.ok) {
+            ok++;
+            setProgress(`✓ Vidéo enregistrée (${ok})`);
+            await load();
+          } else {
+            fail++;
+            const j = await res.json().catch(() => ({}));
+            setErr(
+              j.error ||
+                "Vidéo impossible sans Firebase Storage (Console → Storage → Commencer)."
+            );
+          }
+        } else if (file.type.startsWith("image/")) {
+          const r = await uploadOneImage(file, i + 1, list.length);
+          if (r.ok) {
+            ok++;
+            setProgress(`✓ Photo enregistrée (${ok}/${list.length})`);
+            await load();
+          } else {
+            fail++;
+            setErr(r.error || "Échec");
+          }
         } else {
           fail++;
-          const j = await res.json().catch(() => ({}));
-          setErr(j.error || "Échec d'un fichier");
+          setErr("Type de fichier non supporté");
         }
       } catch {
         fail++;
@@ -125,11 +186,7 @@ export function BienPhotos({ bienId }: { bienId: string }) {
       }
     }
     setProgress(
-      ok
-        ? `${ok} fichier(s) sur la plateforme${fail ? `, ${fail} échec(s)` : ""} ✓`
-        : fail
-          ? "Aucun fichier envoyé"
-          : ""
+      ok ? `${ok} fichier(s) sur la plateforme${fail ? `, ${fail} échec(s)` : ""} ✓` : fail ? "Aucun fichier envoyé" : ""
     );
     setUploadingNames([]);
     setLoading(false);
@@ -156,9 +213,8 @@ export function BienPhotos({ bienId }: { bienId: string }) {
         <div>
           <h2 className="font-semibold text-slate-900">Photos & vidéos de l&apos;annonce</h2>
           <p className="text-xs text-slate-500 mt-1">
-            Plusieurs photos et vidéos possibles.{" "}
-            <strong className="text-slate-700">Non obligatoire</strong> pour publier
-            (recommandé : plusieurs photos). Max 25 Mo / photo · 150 Mo / vidéo.
+            Plusieurs photos possibles — <strong>non obligatoire</strong> pour publier.
+            Max 25 Mo / photo · 150 Mo / vidéo.
           </p>
         </div>
         <div className="text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 text-slate-700">
@@ -168,7 +224,11 @@ export function BienPhotos({ bienId }: { bienId: string }) {
 
       {loading || progress ? (
         <div className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-3 text-sm text-blue-900 flex items-start gap-2">
-          {loading ? <Loader2 className="w-5 h-5 animate-spin shrink-0 mt-0.5" /> : <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />}
+          {loading ? (
+            <Loader2 className="w-5 h-5 animate-spin shrink-0 mt-0.5" />
+          ) : (
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+          )}
           <div>
             <p className="font-medium">{progress || "Traitement…"}</p>
             {uploadingNames.length > 0 ? (
@@ -192,7 +252,7 @@ export function BienPhotos({ bienId }: { bienId: string }) {
           <span className="block text-sm font-semibold text-blue-700">
             {loading ? "Envoi en cours…" : "Ajouter plusieurs photos"}
           </span>
-          <span className="text-xs text-slate-500">JPG, PNG, WEBP · max 25 Mo / photo</span>
+          <span className="text-xs text-slate-500">JPG, PNG, WEBP · compression auto</span>
           <input
             type="file"
             accept="image/*"
@@ -208,9 +268,9 @@ export function BienPhotos({ bienId }: { bienId: string }) {
         <label className="cursor-pointer rounded-2xl border-2 border-dashed border-violet-300 bg-violet-50/40 hover:bg-violet-50 px-4 py-8 text-center transition">
           <Video className="w-8 h-8 text-violet-600 mx-auto mb-2" />
           <span className="block text-sm font-semibold text-violet-700">
-            {loading ? "Envoi en cours…" : "Ajouter une ou plusieurs vidéos"}
+            {loading ? "Envoi en cours…" : "Ajouter des vidéos"}
           </span>
-          <span className="text-xs text-slate-500">MP4, WebM · max 150 Mo</span>
+          <span className="text-xs text-slate-500">MP4 · nécessite Storage Firebase</span>
           <input
             type="file"
             accept="video/*"
@@ -274,7 +334,7 @@ export function BienPhotos({ bienId }: { bienId: string }) {
           {Array.from({ length: Math.min(emptyPhotoSlots, 6) }).map((_, i) => (
             <label
               key={`empty-p-${i}`}
-              className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 text-[10px] cursor-pointer hover:border-blue-300 hover:bg-blue-50/30"
+              className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 text-[10px] cursor-pointer hover:border-blue-300"
             >
               <ImagePlus className="w-5 h-5 mb-1 opacity-50" />
               Case photo
