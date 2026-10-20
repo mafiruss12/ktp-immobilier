@@ -23,7 +23,7 @@ const navByRole: Record<string, { href: string; label: string; icon: typeof Layo
   SUPER_ADMIN: [
     { href: "/dashboard", label: "Pilotage", icon: LayoutDashboard },
     { href: "/dashboard/biens", label: "Annonces", icon: Building2 },
-    { href: "/dashboard/biens/nouveau", label: "Faire une annonce", icon: PlusCircle },
+    { href: "/dashboard/biens/nouveau", label: "Créer une annonce", icon: PlusCircle },
     { href: "/dashboard/visites", label: "Visites", icon: Calendar },
     { href: "/dashboard/utilisateurs", label: "Utilisateurs", icon: Users },
     { href: "/dashboard/messages", label: "Chat", icon: MessageSquare },
@@ -32,7 +32,7 @@ const navByRole: Record<string, { href: string; label: string; icon: typeof Layo
   ],
   AGENT: [
     { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
-    { href: "/dashboard/biens/nouveau", label: "Faire une annonce", icon: PlusCircle },
+    { href: "/dashboard/biens/nouveau", label: "Créer une annonce", icon: PlusCircle },
     { href: "/dashboard/biens", label: "Mes annonces", icon: Building2 },
     { href: "/dashboard/visites", label: "Visites", icon: Calendar },
     { href: "/dashboard/messages", label: "Chat", icon: MessageSquare },
@@ -41,7 +41,7 @@ const navByRole: Record<string, { href: string; label: string; icon: typeof Layo
   ],
   PROPRIETAIRE: [
     { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
-    { href: "/dashboard/biens/nouveau", label: "Faire une annonce", icon: PlusCircle },
+    { href: "/dashboard/biens/nouveau", label: "Créer une annonce", icon: PlusCircle },
     { href: "/dashboard/biens", label: "Mes annonces", icon: Building2 },
     { href: "/dashboard/visites", label: "Demandes reçues", icon: Calendar },
     { href: "/dashboard/messages", label: "Chat", icon: MessageSquare },
