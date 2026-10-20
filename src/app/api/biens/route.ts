@@ -63,6 +63,8 @@ export async function POST(req: NextRequest) {
     ville: body.ville ? String(body.ville) : null,
     quartier: body.quartier ? String(body.quartier) : null,
     village: body.village ? String(body.village) : null,
+    pieces: body.pieces != null && body.pieces !== "" ? Number(body.pieces) : null,
+    surface: body.surface != null && body.surface !== "" ? Number(body.surface) : null,
     status,
     // Appartenance explicite — jamais transférée automatiquement
     owner_user_id: user.uid,
