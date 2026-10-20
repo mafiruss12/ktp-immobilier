@@ -334,7 +334,7 @@ export default function CreerAnnoncePage() {
             Annonce créée en <strong>brouillon</strong>.
           </div>
           <p className="text-sm text-slate-700">
-            Ajoutez <strong>au moins 6 photos</strong> et <strong>1 vidéo</strong> pour une annonce
+            Ajoutez <strong>plusieurs photos (optionnel)</strong> et <strong>1 vidéo</strong> pour une annonce
             professionnelle, puis passez le statut à <strong>Publié</strong>.
           </p>
           <button
