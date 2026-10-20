@@ -165,7 +165,7 @@ export default async function DashboardPage({
               <Megaphone className="w-7 h-7" />
             </span>
             <span className="flex-1">
-              <span className="block text-lg font-bold">Faire une annonce</span>
+              <span className="block text-lg font-bold">Créer une annonce</span>
               <span className="block text-sm text-orange-50">
                 Publier un bien — photos, description, mise en ligne
               </span>
