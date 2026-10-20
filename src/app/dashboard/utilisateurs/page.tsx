@@ -8,7 +8,7 @@ export default async function UtilisateursPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-1">Utilisateurs</h1>
-      <p className="text-slate-500 text-sm mb-6">Rôles et réinitialisation de mot de passe</p>
+      <p className="text-slate-500 text-sm mb-6">Créer, modifier les rôles, activer/désactiver, reset MDP, supprimer</p>
       <UsersManager
         initial={users.map((u) => ({
           id: String(u.id),
