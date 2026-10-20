@@ -5,8 +5,9 @@ import { createDocument, setDocument, listCollection } from "@/lib/firebase/db";
 
 export const runtime = "nodejs";
 
-const MAX_PHOTO = 12 * 1024 * 1024; // 12 Mo
-const MAX_VIDEO = 60 * 1024 * 1024; // 60 Mo
+// Limites relevées pour photos terrain (téléphone)
+const MAX_PHOTO = 25 * 1024 * 1024; // 25 Mo
+const MAX_VIDEO = 150 * 1024 * 1024; // 150 Mo
 
 export async function POST(req: NextRequest) {
   const user = await requireFirebaseUser();
@@ -31,8 +32,8 @@ export async function POST(req: NextRequest) {
       {
         error:
           kind === "video"
-            ? "Vidéo trop volumineuse (max 60 Mo). Compressez-la ou raccourcissez-la."
-            : "Photo trop volumineuse (max 12 Mo).",
+            ? "Vidéo trop volumineuse (max 150 Mo). Compressez-la ou raccourcissez-la."
+            : "Photo trop volumineuse (max 25 Mo).",
       },
       { status: 400 }
     );
