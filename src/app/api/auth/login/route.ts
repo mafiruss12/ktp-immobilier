@@ -3,7 +3,16 @@ import { isFirebaseAuthEnabled } from "@/lib/firebase/config";
 import { firebaseSignInWithPassword } from "@/lib/firebase/auth-rest";
 import { setFirebaseSessionCookies } from "@/lib/firebase/session";
 import { ensureProfile } from "@/lib/firebase/db";
-import { rateLimit } from "@/lib/security/rate-limit";
+import { rateLimitAsync, clientIp } from "@/lib/security/rate-limit";
+import { assertCsrf, createCsrfToken, setCsrfCookie } from "@/lib/security/csrf";
+
+export async function GET() {
+  // Émet un jeton CSRF pour le formulaire de login
+  const token = createCsrfToken();
+  const res = NextResponse.json({ csrf: token });
+  setCsrfCookie(res, token);
+  return res;
+}
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
@@ -15,16 +24,34 @@ export async function POST(req: NextRequest) {
   if (!isFirebaseAuthEnabled()) {
     return NextResponse.json({ error: "Firebase non configuré." }, { status: 503 });
   }
-  if (!rateLimit(`login:${email}`, 20, 300_000)) {
+
+  // CSRF : en production, exige le header si le cookie est présent
+  if (process.env.NODE_ENV === "production" && req.cookies.get("ktp_csrf")?.value) {
+    if (!assertCsrf(req)) {
+      return NextResponse.json(
+        { error: "Session de sécurité expirée. Rechargez la page.", code: "CSRF" },
+        { status: 403 }
+      );
+    }
+  }
+
+  const ip = clientIp(req);
+  const allowedEmail = await rateLimitAsync(`login:email:${email}`, 20, 300_000);
+  const allowedIp = await rateLimitAsync(`login:ip:${ip}`, 40, 300_000);
+  if (!allowedEmail || !allowedIp) {
     return NextResponse.json(
       { error: "Trop de tentatives. Réessayez plus tard.", code: "RATE_LIMITED" },
       { status: 429 }
     );
   }
+
   const result = await firebaseSignInWithPassword(email, password);
   if ("error" in result) {
     return NextResponse.json(
-      { error: result.error || "Email ou mot de passe incorrect.", code: "INVALID_CREDENTIALS" },
+      {
+        error: result.error || "Email ou mot de passe incorrect.",
+        code: "INVALID_CREDENTIALS",
+      },
       { status: 401 }
     );
   }
@@ -35,5 +62,7 @@ export async function POST(req: NextRequest) {
     provider: "firebase",
   });
   setFirebaseSessionCookies(res, result.data);
+  // Nouveau CSRF après login
+  setCsrfCookie(res, createCsrfToken());
   return res;
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isFirebaseAuthEnabled, firebaseWebConfig } from "@/lib/firebase/config";
 import { ensureProfile, setDocument } from "@/lib/firebase/db";
 import { setFirebaseSessionCookies } from "@/lib/firebase/session";
-import { rateLimit } from "@/lib/security/rate-limit";
+import { rateLimitAsync, clientIp } from "@/lib/security/rate-limit";
 import { firebaseSendEmailVerification } from "@/lib/firebase/auth-rest";
 
 /** Rôles autorisés à l'inscription publique (jamais SUPER_ADMIN / AGENT libre) */
@@ -25,7 +25,10 @@ export async function POST(req: NextRequest) {
   if (password.length < 6) {
     return NextResponse.json({ error: "Mot de passe trop court (min. 6)." }, { status: 400 });
   }
-  if (!rateLimit(`register:${email}`, 5, 600_000)) {
+  const ip = clientIp(req);
+  const okEmail = await rateLimitAsync(`register:email:${email}`, 5, 600_000);
+  const okIp = await rateLimitAsync(`register:ip:${ip}`, 10, 600_000);
+  if (!okEmail || !okIp) {
     return NextResponse.json({ error: "Trop de tentatives." }, { status: 429 });
   }
 

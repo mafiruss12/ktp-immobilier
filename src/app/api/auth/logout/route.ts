@@ -1,15 +1,8 @@
 import { NextResponse } from "next/server";
-import {
-  FB_EMAIL_COOKIE,
-  FB_ID_COOKIE,
-  FB_REFRESH_COOKIE,
-  FB_UID_COOKIE,
-} from "@/lib/firebase/session";
+import { clearFirebaseSessionCookies } from "@/lib/firebase/session";
 
 export async function POST() {
   const res = NextResponse.json({ ok: true, provider: "firebase" });
-  for (const name of [FB_ID_COOKIE, FB_REFRESH_COOKIE, FB_UID_COOKIE, FB_EMAIL_COOKIE]) {
-    res.cookies.set(name, "", { httpOnly: true, path: "/", maxAge: 0 });
-  }
+  clearFirebaseSessionCookies(res);
   return res;
 }
